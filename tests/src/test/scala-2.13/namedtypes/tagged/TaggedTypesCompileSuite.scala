@@ -14,6 +14,18 @@ class TaggedTypesCompileSuite extends AnyFunSuite {
     assertTypeError("""enrol(1L, course)""")
   }
 
+  test("enrol rejects an untagged 9L student id") {
+    import TaggedTypesModel._
+
+    assertTypeError("""enrol(9L, course)""")
+  }
+
+  test("enrol rejects an untagged 2L student id") {
+    import TaggedTypesModel._
+
+    assertTypeError("""enrol(2L, course)""")
+  }
+
   test("the Student constructor rejects an untagged student id") {
     import TaggedTypesModel._
 
@@ -36,6 +48,12 @@ class TaggedTypesCompileSuite extends AnyFunSuite {
     import TaggedTypesModel._
 
     assertTypeError("""person.copy(6L, "y")""")
+  }
+
+  test("copy rejects an untagged course") {
+    import TaggedTypesModel._
+
+    assertTypeError("""person.copy(person.studentId, "z")""")
   }
 
   test("field rejects an untagged age") {
@@ -81,6 +99,8 @@ class TaggedTypesCompileSuite extends AnyFunSuite {
     assertCompiles("""
       enrol(studentId, course)
       enrol(1L.@@["studentId"], course)
+      enrol(9L.@@["studentId"], course)
+      enrol(2L.@@["studentId"], course)
       new Student(studentId, course)
       new Student(3L.@@["studentId"], course)
       Student.apply(studentId, course)
@@ -89,6 +109,7 @@ class TaggedTypesCompileSuite extends AnyFunSuite {
       Student(5L.@@["studentId"], course)
       person.copy(6L.@@["studentId"], "y".@@["course"])
       person.copy(person.studentId, course)
+      person.copy(person.studentId, "z".@@["course"])
       field(somebody.age)
       field(42.@@["age"])
       withValue(7)
@@ -97,11 +118,12 @@ class TaggedTypesCompileSuite extends AnyFunSuite {
       curried(studentId)(course)
       curried(8L.@@["studentId"])(course)
       outer(inner(1.@@["count"]))
-      tupleParam((1.@@["count"], 2.@@["count"]))
-      defaulted(1.@@["count"])
-      somebody combine (2.@@["count"])
+      tupleParam((1.@@["p"], 2.@@["p"]))
+      defaulted(1.@@["a"])
+      somebody combine (2.@@["other"])
       new java.util.ArrayList[Int](4)
       "abc".substring(1)
+      println("hello")
     """)
   }
 }

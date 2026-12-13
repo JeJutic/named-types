@@ -1,0 +1,17 @@
+.bsp/
+.bloop/
+.scala-build/
+.metals/
+.sbt/
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+out/
+project/project/
+project/target/
+target/
+*/target/
+.DS_Store
+*.log

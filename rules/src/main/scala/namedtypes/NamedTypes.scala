@@ -1,0 +1,356 @@
+package namedtypes
+
+import metaconfig.Configured
+import scalafix.v1._
+
+import scala.meta._
+
+import Support._
+
+final case class NamedTypesConfig(
+    ignoredPackages: List[String] = List("scala"),
+    ignoredArgumentNames: List[String] = List("value")
+)
+
+object NamedTypesConfig {
+  val default: NamedTypesConfig = NamedTypesConfig()
+
+  implicit val surface: metaconfig.generic.Surface[NamedTypesConfig] =
+    metaconfig.generic.deriveSurface[NamedTypesConfig]
+
+  implicit val decoder: metaconfig.ConfDecoder[NamedTypesConfig] =
+    metaconfig.generic.deriveDecoder(default)
+}
+
+final class NamedTypes(config: NamedTypesConfig)
+    extends SemanticRule("NamedTypes") {
+
+  def this() = this(NamedTypesConfig.default)
+
+  override def withConfiguration(config: Configuration): Configured[Rule] =
+    config.conf.getOrElse("NamedTypes")(this.config).map(new NamedTypes(_))
+
+  override def fix(implicit doc: SemanticDocument): Patch = {
+    val edits: List[Edit] =
+      doc.tree.collect {
+        case t: Term.Apply if isOutermostApply(t) => processApply(t)
+        case t: Term.New                           => processInit(t.init)
+        case v: Defn.Val => processDefinition(v.decltpe, v.pats, v.rhs)
+        case v: Defn.Var => processDefinition(v.decltpe, v.pats, v.body)
+        case d: Defn.Def => processDefinition(d.decltpe, Nil, d.body)
+        case a: Term.Ascribe => processAscription(a)
+      }.flatten
+
+    deduplicate(edits).map(_.patch).asPatch
+  }
+
+  private def processApply(
+      apply: Term.Apply
+  )(implicit doc: SemanticDocument): List[Edit] = {
+    val (callee, clauses) = flattenApply(apply)
+    val symbol = callee.symbol
+    if (isSymbolicCallee(callee) || isIgnoredPackage(symbol)) Nil
+    else {
+      symbol.info match {
+        case Some(info) if !info.isJava =>
+          (for {
+            lists <- parameterLists(info)
+            effective <-
+              effectiveParameterLists(callee, symbol, lists, clauses.size)
+          } yield processClauses(clauses, effective)).getOrElse(Nil)
+        case _ => Nil
+      }
+    }
+  }
+
+  private def processInit(
+      init: Init
+  )(implicit doc: SemanticDocument): List[Edit] = {
+    val symbol = init.name.symbol
+    val infoOpt = symbol.info.orElse(init.symbol.info)
+    if (isIgnoredPackage(symbol)) Nil
+    else {
+      infoOpt match {
+        case Some(info) if !info.isJava =>
+          val clauses = init.argClauses.toList
+          parameterLists(info).flatMap { lists =>
+            effectiveParameterLists(init.name, info.symbol, lists, clauses.size)
+              .map(effective => processClauses(clauses, effective))
+          }.getOrElse(Nil)
+        case _ => Nil
+      }
+    }
+  }
+
+  private def processClauses(
+      clauses: List[Term.ArgClause],
+      parameterLists: List[List[SymbolInformation]]
+  )(implicit doc: SemanticDocument): List[Edit] =
+    clauses.zip(parameterLists).flatMap { case (clause, params) =>
+      processClause(clause, params)
+    }
+
+  private final case class ArgumentEntry(
+      argument: Term,
+      parameter: SymbolInformation
+  )
+
+  private def processClause(
+      clause: Term.ArgClause,
+      params: List[SymbolInformation]
+  )(implicit doc: SemanticDocument): List[Edit] = {
+    val args = clause.values
+    val repeatedIndex = params.lastIndexWhere(isRepeatedParam)
+
+    if (repeatedIndex >= 0 || args.size > params.size) Nil
+    else {
+      val namedSlots = args.collect {
+        case Term.Assign(Term.Name(name), _) => name
+      }.toSet
+      var cursor = 0
+      val mapped = args.map {
+        case Term.Assign(Term.Name(name), _) =>
+          params.find(_.displayName == name)
+        case _ =>
+          while (
+            cursor < params.size &&
+            namedSlots.contains(params(cursor).displayName)
+          ) cursor += 1
+          val parameter = params.lift(cursor)
+          cursor += 1
+          parameter
+      }
+      val entries = args.zip(mapped).flatMap {
+        case (argument, Some(param)) => Some(ArgumentEntry(argument, param))
+        case _                       => None
+      }
+
+      if (entries.size != args.size) Nil
+      else {
+        val firstForced = entries.indexWhere(entry =>
+          isNamedArgument(entry.argument) || needsOuterName(entry)
+        )
+
+        val outerEdits =
+          if (firstForced < 0) Nil
+          else {
+            val forced = entries.zipWithIndex.collect {
+              case (entry, index)
+                  if index >= firstForced && !isNamedArgument(entry.argument) =>
+                entry
+            }
+            if (
+              forced.exists(entry =>
+                !isUsableSlot(entry.parameter.displayName)
+              )
+            ) Nil
+            else
+              forced.map { entry =>
+                editAt(
+                  entry.argument,
+                  renderName(entry.parameter.displayName) + " = "
+                )
+              }
+          }
+
+        val innerEdits = entries.flatMap { entry =>
+          parameterType(entry.parameter)
+            .flatMap(namedTupleInfo)
+            .toList
+            .flatMap(info =>
+              labelTuple(splitNamedArgument(entry.argument)._1, info)
+            )
+        }
+
+        outerEdits ++ innerEdits
+      }
+    }
+  }
+
+  private def isNamedArgument(argument: Term): Boolean =
+    argument match {
+      case Term.Assign(Term.Name(_), _) => true
+      case _                            => false
+    }
+
+  private def needsOuterName(entry: ArgumentEntry): Boolean = {
+    val slot = entry.parameter.displayName
+    isUsableSlot(slot) &&
+    !config.ignoredArgumentNames.contains(slot) &&
+    !argumentName(entry.argument).contains(slot)
+  }
+
+  private def processDefinition(
+      declaredType: Option[Type],
+      patterns: List[Pat],
+      rhs: Term
+  )(implicit doc: SemanticDocument): List[Edit] =
+    if (patterns.exists(pattern => !pattern.is[Pat.Var])) Nil
+    else
+      declaredType match {
+        case Some(tpe) =>
+          namedTupleFromTypeTree(tpe).toList.flatMap(info => labelTuple(rhs, info))
+        case None => Nil
+      }
+
+  private def processAscription(
+      ascription: Term.Ascribe
+  )(implicit doc: SemanticDocument): List[Edit] =
+    namedTupleFromTypeTree(ascription.tpe)
+      .toList
+      .flatMap(info => labelTuple(ascription.expr, info))
+
+  private def labelTuple(
+      expression: Term,
+      info: NamedTupleInfo
+  )(implicit doc: SemanticDocument): List[Edit] =
+    unwrapTuple(expression) match {
+      case Some(tuple) =>
+        val elements = tuple.args
+        val alreadyLabelled = elements.exists(_.is[Term.Assign])
+        if (
+          elements.isEmpty ||
+          alreadyLabelled ||
+          info.labels.size != elements.size
+        ) Nil
+        else {
+          val needsLabel =
+            elements.zip(info.labels).exists { case (element, label) =>
+              argumentName(element) != Some(label)
+            }
+          val labelEdits =
+            if (needsLabel)
+              elements.zip(info.labels).map { case (element, label) =>
+                editAt(element, renderName(label) + " = ")
+              }
+            else Nil
+
+          val nestedEdits = info.values match {
+            case Some(valueTypes) if valueTypes.size == elements.size =>
+              elements.zip(valueTypes).flatMap { case (element, valueType) =>
+                namedTupleInfo(valueType)
+                  .toList
+                  .flatMap(nested => labelTuple(element, nested))
+              }
+            case _ => Nil
+          }
+
+          labelEdits ++ nestedEdits
+        }
+      case None => Nil
+    }
+
+  private def effectiveParameterLists(
+      callee: Tree,
+      method: Symbol,
+      lists: List[List[SymbolInformation]],
+      clauseCount: Int
+  )(implicit doc: SemanticDocument): Option[List[List[SymbolInformation]]] = {
+    val trimmedCount = lists.reverse
+      .dropWhile(_.forall(isImplicitParam))
+      .size
+
+    val offset =
+      if (isExtensionReceiverCall(callee, method)) 1
+      else if (clauseCount < trimmedCount) trimmedCount - clauseCount
+      else 0
+
+    val effective = lists.drop(offset)
+    if (effective.size >= clauseCount) Some(effective) else None
+  }
+
+  private def isExtensionReceiverCall(
+      callee: Tree,
+      method: Symbol
+  )(implicit doc: SemanticDocument): Boolean =
+    callee match {
+      case Term.Select(qualifier, _) =>
+        val ownerIsObject =
+          method.owner.info.exists(info => info.isObject || info.isPackageObject)
+        ownerIsObject && qualifier.symbol != method.owner
+      case _ => false
+    }
+
+  private def isImplicitParam(parameter: SymbolInformation): Boolean =
+    parameter.isImplicit || parameter.isGiven
+
+  private def isRepeatedParam(parameter: SymbolInformation): Boolean =
+    parameter.signature match {
+      case ValueSignature(RepeatedType(_)) => true
+      case _                               => false
+    }
+
+  private def flattenApply(
+      apply: Term.Apply
+  ): (Term, List[Term.ArgClause]) = {
+    def loop(
+        fun: Term,
+        accumulated: List[Term.ArgClause]
+    ): (Term, List[Term.ArgClause]) =
+      fun match {
+        case inner: Term.Apply =>
+          loop(inner.fun, inner.argClause :: accumulated)
+        case typed: Term.ApplyType => loop(typed.fun, accumulated)
+        case other                 => (other, accumulated)
+      }
+
+    loop(apply.fun, List(apply.argClause))
+  }
+
+  private def isOutermostApply(apply: Term.Apply): Boolean =
+    apply.parent match {
+      case Some(_: Term.Apply) => false
+      case _                   => true
+    }
+
+  private def isSymbolicCallee(callee: Term): Boolean = {
+    val name = callee match {
+      case Term.Name(value)                 => Some(value)
+      case Term.Select(_, Term.Name(value)) => Some(value)
+      case _                                => None
+    }
+    name.exists { value =>
+      !value.headOption.exists(char => char.isLetter || char == '_')
+    }
+  }
+
+  private def splitNamedArgument(argument: Term): (Term, Boolean) =
+    argument match {
+      case Term.Assign(Term.Name(_), value) => (value, true)
+      case other                            => (other, false)
+    }
+
+  private def argumentName(argument: Term): Option[String] =
+    argument match {
+      case Term.Name(value)                 => Some(value)
+      case Term.Select(_, Term.Name(value)) => Some(value)
+      case Term.Assign(Term.Name(value), _) => Some(value)
+      case Term.Ascribe(inner, _)           => argumentName(inner)
+      case Term.Annotate(inner, _)          => argumentName(inner)
+      case _                                => None
+    }
+
+  private def unwrapTuple(expression: Term): Option[Term.Tuple] =
+    expression match {
+      case tuple: Term.Tuple             => Some(tuple)
+      case Term.Ascribe(inner, _)        => unwrapTuple(inner)
+      case Term.Annotate(inner, _)       => unwrapTuple(inner)
+      case Term.Block(List(inner: Term)) => unwrapTuple(inner)
+      case _                             => None
+    }
+
+  private def isIgnoredPackage(symbol: Symbol): Boolean =
+    packageOf(symbol).exists { pkg =>
+      config.ignoredPackages.exists { configured =>
+        val prefix = configured.stripSuffix(".")
+        prefix.nonEmpty && (pkg == prefix || pkg.startsWith(prefix + "."))
+      }
+    }
+
+  private def packageOf(symbol: Symbol): Option[String] = {
+    val value = symbol.value
+    val separator = value.lastIndexOf('/')
+    if (separator <= 0) None
+    else Some(value.substring(0, separator).replace('/', '.'))
+  }
+}

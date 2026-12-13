@@ -23,14 +23,14 @@ object TaggedTypesModel {
   )(course: String @@ "course"): Unit = ()
 
   def tupleParam(
-      p: (Int @@ "count", Int @@ "count"),
-      n: Int @@ "count" = 0.@@["count"]
+      p: (Int @@ "p", Int @@ "p"),
+      n: Int @@ "n" = 0.@@["n"]
   ): Int = p._1
 
   def defaulted(
-      a: Int @@ "count",
-      b: Int @@ "count" = 0.@@["count"]
-  ): Int @@ "count" = a
+      a: Int @@ "a",
+      b: Int @@ "b" = 0.@@["b"]
+  ): Int @@ "a" = a
 
   final case class Student(
       studentId: Long @@ "studentId",
@@ -38,7 +38,8 @@ object TaggedTypesModel {
   )
 
   final case class Person(age: Int @@ "age") {
-    def combine(other: Int @@ "count"): Int @@ "age" = age
+    def combine(other: Int @@ "other"): Int @@ "age" =
+      (age + other).@@["age"]
   }
 
   val studentId: Long @@ "studentId" = 1L.@@["studentId"]
@@ -47,7 +48,7 @@ object TaggedTypesModel {
   val somebody: Person @@ "somebody" =
     Person(30.@@["age"]).@@["somebody"]
   val person: Student @@ "person" =
-    Student(studentId, course).@@["person"]
+    Student(1L.@@["studentId"], "x".@@["course"]).@@["person"]
   val some: Option[Int] @@ "some" = Some(1).@@["some"]
   val list: List[Int] @@ "list" = List(1, 2, 3).@@["list"]
   val plus: Int @@ "plus" = (1 + 2).@@["plus"]

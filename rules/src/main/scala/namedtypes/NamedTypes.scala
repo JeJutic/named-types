@@ -37,7 +37,7 @@ final class NamedTypes(config: NamedTypes.Config)
     if (isSymbolicCallee(callee) || isIgnoredPackage(symbol)) Nil
     else {
       symbol.info match {
-        case Some(info) if !info.isJava && !info.isMacro =>
+        case Some(info) if !info.isJava && !isIgnoredMacro(info) =>
           (for {
             lists <- SemanticTypes.parameterLists(info)
             effective <-
@@ -56,7 +56,7 @@ final class NamedTypes(config: NamedTypes.Config)
     if (isIgnoredPackage(symbol)) Nil
     else {
       infoOpt match {
-        case Some(info) if !info.isJava && !info.isMacro =>
+        case Some(info) if !info.isJava && !isIgnoredMacro(info) =>
           val clauses = init.argClauses.toList
           SemanticTypes.parameterLists(info).flatMap { lists =>
             effectiveParameterLists(callee = init.name, method = info.symbol, lists = lists, clauseCount = clauses.size)
@@ -381,6 +381,9 @@ final class NamedTypes(config: NamedTypes.Config)
       case _                             => None
     }
 
+  private def isIgnoredMacro(info: SymbolInformation): Boolean =
+    config.ignored.macroCalls && info.isMacro
+
   private def isIgnoredPackage(symbol: Symbol): Boolean =
     packageOf(symbol).exists { pkg =>
       config.ignored.packages.exists { configured =>
@@ -425,7 +428,8 @@ object NamedTypes {
 
   final case class Ignored(
       packages: List[String] = List("scala"),
-      argumentNames: List[String] = List("value")
+      argumentNames: List[String] = List("value"),
+      macroCalls: Boolean = false
   )
 
   object Ignored {

@@ -1,6 +1,6 @@
 /*
 rule = NamedTypes
-NamedTypes.ignored.packages = ["scala", "org.scalatest"]
+NamedTypes.ignored.macroCalls = true
 */
 package namedtypes
 

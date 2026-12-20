@@ -11,7 +11,7 @@ private[namedtypes] object NamedTupleTypes {
       values: Option[List[SemanticType]]
   )
 
-  val NamedTupleSymbol: Symbol = Symbol("scala/NamedTuple.NamedTuple#")
+  val NamedTupleSymbol: Symbol = Symbol(sym = "scala/NamedTuple.NamedTuple#")
 
   def namedTupleOfTerm(
       term: Term
@@ -22,13 +22,13 @@ private[namedtypes] object NamedTupleTypes {
             arguments.forall(_.is[Term.Assign]) =>
         val labels =
           arguments.collect { case Term.Assign(Term.Name(name), _) => name }
-        if (labels.size == arguments.size) Some(NamedTupleInfo(labels, None))
+        if (labels.size == arguments.size) Some(NamedTupleInfo(labels, values = None))
         else None
       case Term.Ascribe(_, tpe)          => namedTupleFromTypeTree(tpe)
-      case Term.Annotate(inner, _)       => namedTupleOfTerm(inner)
-      case Term.Block(List(inner: Term)) => namedTupleOfTerm(inner)
+      case Term.Annotate(inner, _)       => namedTupleOfTerm(term = inner)
+      case Term.Block(List(inner: Term)) => namedTupleOfTerm(term = inner)
       case other =>
-        SemanticTypes.typeOfTerm(other).flatMap(namedTupleInfo)
+        SemanticTypes.typeOfTerm(term = other).flatMap(namedTupleInfo)
     }
 
   def namedTupleInfo(
@@ -38,29 +38,30 @@ private[namedtypes] object NamedTupleTypes {
       if (depth > 8) None
       else
         current match {
-          case ByNameType(inner)           => loop(inner, depth + 1)
-          case RepeatedType(inner)         => loop(inner, depth + 1)
-          case AnnotatedType(_, inner)     => loop(inner, depth + 1)
-          case TypeRef(_, symbol, labels :: values :: Nil)
+          case ByNameType(tpeValue) => loop(current = tpeValue, depth = depth + 1)
+          case RepeatedType(tpeValue) => loop(current = tpeValue, depth = depth + 1)
+          case AnnotatedType(/*annotations*/ _, tpeValue) =>
+            loop(current = tpeValue, depth = depth + 1)
+          case TypeRef(/*prefix*/ _, symbol, labels :: values :: Nil)
               if symbol == NamedTupleSymbol =>
             for {
-              labelTypes <- tupleElements(labels)
-              valueTypes <- tupleElements(values)
-              labels <- stringLabels(labelTypes)
-            } yield NamedTupleInfo(labels, Some(valueTypes))
-          case TypeRef(_, symbol, Nil) =>
+              labelTypes <- tupleElements(tpe = labels)
+              valueTypes <- tupleElements(tpe = values)
+              labels <- stringLabels(types = labelTypes)
+            } yield NamedTupleInfo(labels, values = Some(valueTypes))
+          case TypeRef(/*prefix*/ _, symbol, Nil) =>
             symbol.info.flatMap { info =>
               info.signature match {
                 case signature: TypeSignature =>
-                  loop(signature.lowerBound, depth + 1)
-                    .orElse(loop(signature.upperBound, depth + 1))
+                  loop(current = signature.lowerBound, depth = depth + 1)
+                    .orElse(loop(current = signature.upperBound, depth = depth + 1))
                 case _ => None
               }
             }
           case _ => None
         }
 
-    loop(tpe, 0)
+    loop(current = tpe, depth = 0)
   }
 
   def namedTupleFromTypeTree(
@@ -71,16 +72,16 @@ private[namedtypes] object NamedTupleTypes {
           if tuple.args.nonEmpty && tuple.args.forall(_.is[Type.Assign]) =>
         Some(
           NamedTupleInfo(
-            tuple.args.collect { case Type.Assign(name, _) => name.value },
-            None
+            labels = tuple.args.collect { case Type.Assign(name, _) => name.value },
+            values = None
           )
         )
       case _ =>
         tpe.symbol.info.flatMap { info =>
           info.signature match {
             case signature: TypeSignature =>
-              namedTupleInfo(signature.lowerBound)
-                .orElse(namedTupleInfo(signature.upperBound))
+              namedTupleInfo(tpe = signature.lowerBound)
+                .orElse(namedTupleInfo(tpe = signature.upperBound))
             case _ => None
           }
         }
@@ -90,8 +91,8 @@ private[namedtypes] object NamedTupleTypes {
       tpe: SemanticType
   ): Option[List[SemanticType]] =
     tpe match {
-      case TypeRef(_, symbol, arguments) if isTupleSymbol(symbol) =>
-        Some(arguments)
+      case TypeRef(/*prefix*/ _, symbol, typeArguments) if isTupleSymbol(symbol) =>
+        Some(typeArguments)
       case _ => None
     }
 

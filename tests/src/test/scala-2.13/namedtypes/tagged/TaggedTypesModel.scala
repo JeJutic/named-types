@@ -46,9 +46,9 @@ object TaggedTypesModel {
   val course: String @@ "course" = "CS101".@@["course"]
   val xs: Int @@ "xs" = 1.@@["xs"]
   val somebody: Person @@ "somebody" =
-    Person(30.@@["age"]).@@["somebody"]
+    Person(age = 30.@@["age"]).@@["somebody"]
   val person: Student @@ "person" =
-    Student(1L.@@["studentId"], "x".@@["course"]).@@["person"]
+    Student(studentId = 1L.@@["studentId"], course = "x".@@["course"]).@@["person"]
   val some: Option[Int] @@ "some" = Some(1).@@["some"]
   val list: List[Int] @@ "list" = List(1, 2, 3).@@["list"]
   val plus: Int @@ "plus" = (1 + 2).@@["plus"]

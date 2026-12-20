@@ -10,7 +10,7 @@ private[namedtypes] object PatchEdits {
   final case class Edit(offset: Int, patch: Patch)
 
   def editAt(tree: Tree, text: String): Edit =
-    Edit(tree.pos.start, Patch.addLeft(tree, text))
+    Edit(offset = tree.pos.start, patch = Patch.addLeft(tree, text))
 
   def deduplicate(edits: List[Edit]): List[Edit] = {
     val seen = mutable.HashSet.empty[Int]

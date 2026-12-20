@@ -18,8 +18,8 @@ final class NamedUnderscore extends SemanticRule("NamedUnderscore") {
           field: String
       ): Unit = {
         val safeField = field.replace("*/", "* /")
-        if (!isDocumented(wildcard, safeField)) {
-          edits += PatchEdits.editAt(wildcard, s"/*$safeField*/ ")
+        if (!isDocumented(wildcard, field = safeField)) {
+          edits += PatchEdits.editAt(tree = wildcard, text = s"/*$safeField*/ ")
         }
       }
     }
@@ -29,7 +29,7 @@ final class NamedUnderscore extends SemanticRule("NamedUnderscore") {
       ()
     }
 
-    PatchEdits.deduplicate(edits.toList).map(_.patch).asPatch
+    PatchEdits.deduplicate(edits = edits.toList).map(_.patch).asPatch
   }
 
   private def documentedField(

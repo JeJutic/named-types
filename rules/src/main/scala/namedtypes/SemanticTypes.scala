@@ -10,9 +10,8 @@ private[namedtypes] object SemanticTypes {
       info: SymbolInformation
   ): Option[List[List[SymbolInformation]]] =
     info.signature match {
-      case signature: MethodSignature => Some(signature.parameterLists)
-      case signature: ClassSignature =>
-        val declarations = signature.declarations
+      case MethodSignature(/*typeParameters*/ _, parameterLists, /*returnType*/ _) => Some(parameterLists)
+      case ClassSignature(/*typeParameters*/ _, /*parents*/ _, /*self*/ _, declarations) =>
         val applyMethod =
           if (info.isObject || info.isPackageObject)
             declarations.find(declaration =>
@@ -27,8 +26,8 @@ private[namedtypes] object SemanticTypes {
           .orElse(primaryConstructor)
           .flatMap { declaration =>
             declaration.signature match {
-              case method: MethodSignature => Some(method.parameterLists)
-              case _                       => None
+              case MethodSignature(/*typeParameters*/ _, parameterLists, /*returnType*/ _) => Some(parameterLists)
+              case _                                     => None
             }
           }
       case _ => None
@@ -44,9 +43,9 @@ private[namedtypes] object SemanticTypes {
 
   def signatureType(info: SymbolInformation): Option[SemanticType] =
     info.signature match {
-      case ValueSignature(tpe)         => Some(tpe)
-      case method: MethodSignature     => Some(method.returnType)
-      case _                           => None
+      case ValueSignature(tpe)                 => Some(tpe)
+      case MethodSignature(/*typeParameters*/ _, /*parameterLists*/ _, returnType)   => Some(returnType)
+      case _                                   => None
     }
 
   def typeOfTerm(

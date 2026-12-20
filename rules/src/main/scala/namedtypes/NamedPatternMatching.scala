@@ -1,33 +1,15 @@
 package namedtypes
 
-import fullname.FullName
 import metaconfig.Configured
 import scalafix.v1._
 
 import scala.collection.mutable
 import scala.meta._
 
-@FullName
-final case class NamedPatternMatchingConfig(
-    mode: String = "prefix",
-    ignored: List[String] = List("value")
-)
-
-@FullName
-object NamedPatternMatchingConfig {
-  val default: NamedPatternMatchingConfig = NamedPatternMatchingConfig()
-
-  implicit val surface: metaconfig.generic.Surface[NamedPatternMatchingConfig] =
-    metaconfig.generic.deriveSurface[NamedPatternMatchingConfig]
-
-  implicit val decoder: metaconfig.ConfDecoder[NamedPatternMatchingConfig] =
-    metaconfig.generic.deriveDecoder(default)
-}
-
-final class NamedPatternMatching(config: NamedPatternMatchingConfig)
+final class NamedPatternMatching(config: NamedPatternMatching.Config)
     extends SemanticRule("NamedPatternMatching") {
 
-  def this() = this(NamedPatternMatchingConfig.default)
+  def this() = this(NamedPatternMatching.Config.default)
 
   override def withConfiguration(
       configuration: Configuration
@@ -79,6 +61,21 @@ final class NamedPatternMatching(config: NamedPatternMatchingConfig)
 }
 
 object NamedPatternMatching {
+
+  final case class Config(
+      mode: String = "prefix",
+      ignored: List[String] = List("value")
+  )
+
+  object Config {
+    val default: Config = Config()
+
+    implicit val surface: metaconfig.generic.Surface[Config] =
+      metaconfig.generic.deriveSurface[Config]
+
+    implicit val decoder: metaconfig.ConfDecoder[Config] =
+      metaconfig.generic.deriveDecoder(default)
+  }
 
   private[namedtypes] val modes: Set[String] =
     Set("prefix", "exact", "suffix")

@@ -1,6 +1,5 @@
 package namedtypes
 
-import fullname.FullName
 import metaconfig.Configured
 import scalafix.v1._
 
@@ -8,33 +7,16 @@ import scala.meta._
 
 import Support._
 
-@FullName
-final case class NamedTypesConfig(
-    ignoredPackages: List[String] = List("scala"),
-    ignoredArgumentNames: List[String] = List("value")
-)
-
-@FullName
-object NamedTypesConfig {
-  val default: NamedTypesConfig = NamedTypesConfig()
-
-  implicit val surface: metaconfig.generic.Surface[NamedTypesConfig] =
-    metaconfig.generic.deriveSurface[NamedTypesConfig]
-
-  implicit val decoder: metaconfig.ConfDecoder[NamedTypesConfig] =
-    metaconfig.generic.deriveDecoder(default)
-}
-
-final class NamedTypes(config: NamedTypesConfig)
+final class NamedTypes(config: NamedTypes.Config)
     extends SemanticRule("NamedTypes") {
 
-  def this() = this(NamedTypesConfig.default)
+  def this() = this(NamedTypes.Config.default)
 
   override def withConfiguration(config: Configuration): Configured[Rule] =
     config.conf.getOrElse("NamedTypes")(this.config).map(new NamedTypes(_))
 
   override def fix(implicit doc: SemanticDocument): Patch = {
-    val edits: List[Edit] =
+    val edits: List[Support.Edit] =
       doc.tree.collect {
         case t: Term.Apply if isOutermostApply(t) => processApply(t)
         case t: Term.New                           => processInit(t.init)
@@ -49,7 +31,7 @@ final class NamedTypes(config: NamedTypesConfig)
 
   private def processApply(
       apply: Term.Apply
-  )(implicit doc: SemanticDocument): List[Edit] = {
+  )(implicit doc: SemanticDocument): List[Support.Edit] = {
     val (callee, clauses) = flattenApply(apply)
     val symbol = callee.symbol
     if (isSymbolicCallee(callee) || isIgnoredPackage(symbol)) Nil
@@ -68,7 +50,7 @@ final class NamedTypes(config: NamedTypesConfig)
 
   private def processInit(
       init: Init
-  )(implicit doc: SemanticDocument): List[Edit] = {
+  )(implicit doc: SemanticDocument): List[Support.Edit] = {
     val symbol = init.name.symbol
     val infoOpt = symbol.info.orElse(init.symbol.info)
     if (isIgnoredPackage(symbol)) Nil
@@ -88,7 +70,7 @@ final class NamedTypes(config: NamedTypesConfig)
   private def processClauses(
       clauses: List[Term.ArgClause],
       parameterLists: List[List[SymbolInformation]]
-  )(implicit doc: SemanticDocument): List[Edit] =
+  )(implicit doc: SemanticDocument): List[Support.Edit] =
     clauses.zip(parameterLists).flatMap { case (clause, params) =>
       processClause(clause, params)
     }
@@ -101,7 +83,7 @@ final class NamedTypes(config: NamedTypesConfig)
   private def processClause(
       clause: Term.ArgClause,
       params: List[SymbolInformation]
-  )(implicit doc: SemanticDocument): List[Edit] = {
+  )(implicit doc: SemanticDocument): List[Support.Edit] = {
     val args = clause.values
     val repeatedIndex = params.lastIndexWhere(isRepeatedParam)
 
@@ -187,7 +169,7 @@ final class NamedTypes(config: NamedTypesConfig)
       declaredType: Option[Type],
       patterns: List[Pat],
       rhs: Term
-  )(implicit doc: SemanticDocument): List[Edit] =
+  )(implicit doc: SemanticDocument): List[Support.Edit] =
     if (patterns.exists(pattern => !pattern.is[Pat.Var])) Nil
     else
       declaredType match {
@@ -198,7 +180,7 @@ final class NamedTypes(config: NamedTypesConfig)
 
   private def processAscription(
       ascription: Term.Ascribe
-  )(implicit doc: SemanticDocument): List[Edit] =
+  )(implicit doc: SemanticDocument): List[Support.Edit] =
     namedTupleFromTypeTree(ascription.tpe)
       .toList
       .flatMap(info => labelTuple(ascription.expr, info))
@@ -206,7 +188,7 @@ final class NamedTypes(config: NamedTypesConfig)
   private def labelTuple(
       expression: Term,
       info: NamedTupleInfo
-  )(implicit doc: SemanticDocument): List[Edit] =
+  )(implicit doc: SemanticDocument): List[Support.Edit] =
     unwrapTuple(expression) match {
       case Some(tuple) =>
         val elements = tuple.args
@@ -355,5 +337,22 @@ final class NamedTypes(config: NamedTypesConfig)
     val separator = value.lastIndexOf('/')
     if (separator <= 0) None
     else Some(value.substring(0, separator).replace('/', '.'))
+  }
+}
+
+object NamedTypes {
+  final case class Config(
+      ignoredPackages: List[String] = List("scala"),
+      ignoredArgumentNames: List[String] = List("value")
+  )
+
+  object Config {
+    val default: Config = Config()
+
+    implicit val surface: metaconfig.generic.Surface[Config] =
+      metaconfig.generic.deriveSurface[Config]
+
+    implicit val decoder: metaconfig.ConfDecoder[Config] =
+      metaconfig.generic.deriveDecoder(default)
   }
 }

@@ -31,12 +31,12 @@ lazy val rules = projectMatrix
     moduleName := "named-types-scalafix",
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
+    scalafixOnCompile := true,
+    scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
     scalafixDependencies +=
       "jejutic" %% "fullname-scalafix" % fullnameVersion,
-    libraryDependencies ++= Seq(
-      "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion,
-      "jejutic" %% "fullname-annotations" % fullnameVersion
-    )
+    libraryDependencies +=
+      "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion
   )
   .defaultAxes(VirtualAxis.jvm)
   .jvmPlatform(rulesCrossVersions)

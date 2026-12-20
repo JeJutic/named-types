@@ -1,6 +1,5 @@
 package namedtypes
 
-import fullname.FullName
 import scalafix.v1._
 
 import scala.collection.mutable
@@ -13,7 +12,6 @@ private[namedtypes] object Support {
       values: Option[List[SemanticType]]
   )
 
-  @FullName
   final case class Edit(offset: Int, patch: Patch)
 
   val NamedTupleSymbol: Symbol = Symbol("scala/NamedTuple.NamedTuple#")

@@ -5,7 +5,6 @@ lazy val V = _root_.scalafix.sbt.BuildInfo
 
 lazy val rulesCrossVersions = Seq(V.scala213, V.scala212)
 lazy val scala3Version = "3.10.0"
-lazy val injectiveVersion = "0.1.0-SNAPSHOT"
 
 organization := "jejutic"
 version := "0.1.0-SNAPSHOT"
@@ -28,6 +27,12 @@ lazy val root = (project in file("."))
 lazy val rules = projectMatrix
   .settings(
     moduleName := "named-types-scalafix",
+    semanticdbEnabled := true,
+    semanticdbVersion := scalafixSemanticdb.revision,
+    scalafixOnCompile := true,
+    scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
+    scalafixDependencies +=
+      "jejutic" %% "fullname-scalafix" % "0.1.0-SNAPSHOT",
     libraryDependencies +=
       "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion
   )
@@ -54,7 +59,7 @@ lazy val tests = projectMatrix
   .settings(
     publish / skip := true,
     libraryDependencies +=
-      ("jejutic" %% "injective-scalafix" % injectiveVersion)
+      ("jejutic" %% "injective-scalafix" % "0.1.0-SNAPSHOT")
         .cross(CrossVersion.for3Use2_13),
     scalafixTestkitOutputSourceDirectories :=
       TargetAxis.resolve(output, Compile / unmanagedSourceDirectories).value,

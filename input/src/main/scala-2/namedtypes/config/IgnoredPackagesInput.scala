@@ -1,7 +1,7 @@
 /*
 rule = NamedTypes
-NamedTypes.ignoredPackages = ["namedtypes.config.library"]
-NamedTypes.ignoredArgumentNames = ["count"]
+NamedTypes.ignored.packages = ["namedtypes.config.library"]
+NamedTypes.ignored.argumentNames = ["count"]
 */
 package namedtypes.config
 

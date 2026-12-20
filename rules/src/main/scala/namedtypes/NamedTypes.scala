@@ -13,7 +13,7 @@ final class NamedTypes(config: NamedTypes.Config)
   override def withConfiguration(config: Configuration): Configured[Rule] =
     config.conf
       .getOrElse("NamedTypes")(default = this.config)
-      .map(f = config => new NamedTypes(config))
+      .map(config => new NamedTypes(config))
 
   override def fix(implicit doc: SemanticDocument): Patch = {
     val edits: List[PatchEdits.Edit] =
@@ -88,6 +88,7 @@ final class NamedTypes(config: NamedTypes.Config)
     val repeatedIndex = params.lastIndexWhere(isRepeatedParam)
 
     if (repeatedIndex >= 0 || args.size > params.size) Nil
+    else if (isSoleLambdaArgument(args)) Nil
     else {
       val namedSlots = args.collect {
         case Term.Assign(Term.Name(name), _) => name
@@ -156,6 +157,21 @@ final class NamedTypes(config: NamedTypes.Config)
     argument match {
       case Term.Assign(Term.Name(_), _) => true
       case _                            => false
+    }
+
+  private def isSoleLambdaArgument(args: List[Term]): Boolean =
+    args match {
+      case List(argument) => isLambda(argument)
+      case _              => false
+    }
+
+  private def isLambda(argument: Term): Boolean =
+    argument match {
+      case _: Term.Function               => true
+      case Term.Block(List(inner: Term))  => isLambda(argument = inner)
+      case Term.Ascribe(inner, _)         => isLambda(argument = inner)
+      case Term.Annotate(inner, _)        => isLambda(argument = inner)
+      case _                              => false
     }
 
   private def needsOuterName(entry: ArgumentEntry): Boolean = {

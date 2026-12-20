@@ -10,6 +10,8 @@ object NamedTypesInput {
   def curried(studentId: Long)(course: String): Unit = ()
   def tupleParam(p: (Int, Int), n: Int = 0): Int = p._1
   def defaulted(a: Int, b: Int = 0): Int = a
+  def applyTo(f: Int => Int): Int = f(1)
+  def combine(f: Int => Int, n: Int): Int = f(n)
 
   final case class Student(studentId: Long, course: String)
   final case class Person(age: Int) {
@@ -40,6 +42,10 @@ object NamedTypesInput {
   field(age = 42)
 
   withValue(7)
+
+  applyTo(x => x + 1)
+  applyTo { x => x + 1 }
+  combine(f = (x: Int) => x + 1, n = 2)
 
   sum(1, 2, 3)
   sum(xs)

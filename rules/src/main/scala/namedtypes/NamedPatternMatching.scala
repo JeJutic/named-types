@@ -16,7 +16,7 @@ final class NamedPatternMatching(config: NamedPatternMatching.Config)
   ): Configured[Rule] =
     configuration.conf
       .getOrElse("NamedPatternMatching")(default = this.config)
-      .andThen(f = { newConfig =>
+      .andThen { newConfig =>
         val mode = newConfig.mode.toLowerCase
         if (NamedPatternMatching.modes.contains(mode))
           Configured.ok(e = new NamedPatternMatching(config = newConfig.copy(mode = mode)))
@@ -25,7 +25,7 @@ final class NamedPatternMatching(config: NamedPatternMatching.Config)
             message = s"NamedPatternMatching.mode must be one of " +
               s"${NamedPatternMatching.modes.mkString(", ")}, got '${newConfig.mode}'"
           )
-      })
+      }
 
   override def fix(implicit doc: SemanticDocument): Patch = {
     val diagnostics = mutable.ListBuffer.empty[Diagnostic]

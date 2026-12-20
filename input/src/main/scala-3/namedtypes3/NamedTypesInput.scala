@@ -19,6 +19,8 @@ object NamedTypesInput {
   def withValue(value: Int): Unit = ()
   def mixed(studentId: Long, course: String): Unit = ()
   def registerNamed(person: Person, count: Int): Unit = ()
+  def applyTo(f: Int => Int): Int = f(1)
+  def combine(f: Int => Int, n: Int): Int = f(n)
 
   extension (studentId: Long) def enrollIn(course: String): Unit = ()
 
@@ -49,6 +51,10 @@ object NamedTypesInput {
   1L.enrollIn("CS")
 
   withValue(1)
+
+  applyTo(x => x + 1)
+  applyTo { x => x + 1 }
+  combine((x: Int) => x + 1, 2)
 
   val plus = 1 + 2                 // skipped: infix call
   new java.util.ArrayList[Int](4)  // skipped: Java constructor

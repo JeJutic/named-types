@@ -1,4 +1,3 @@
-// scalafix:off Injective
 package namedtypes.tagged
 
 import pl.iterators.kebs.tagged._
@@ -9,13 +8,38 @@ object TaggedTypesModel {
       course: String @@ "course"
   ): Unit = ()
 
+  def enrol(studentId: String @@ "studentId"): Unit = ()
+
+  def convertStrict(
+      studentId: Long @@ "studentId"
+  ): String = studentId.toString
+
+  def convert(studentId: Long): String = studentId.toString
+
+  def convertWithImplicit(
+      studentId: Long @@ "studentId"
+  )(implicit offset: Long @@ "offset"): String = studentId.toString
+
+  def combine(
+      another: Long @@ "another",
+      studentId: Long @@ "studentId"
+  ): String = studentId.toString
+
+  object converter {
+    def convertStrict(
+        studentId: Long @@ "studentId"
+    ): String = studentId.toString
+
+    def convert(studentId: Long): String = studentId.toString
+  }
+
   def withValue(value: Int): Unit = ()
 
   def field(age: Int @@ "age"): Unit = ()
 
   def outer(count: Int @@ "count"): Unit = ()
 
-  def inner(count: Int @@ "count"): Int @@ "count" = count
+  def inner(count: Int @@ "count"): Int = count
 
   def sum(xs: Int*): Int = xs.sum
 
@@ -31,7 +55,7 @@ object TaggedTypesModel {
   def defaulted(
       a: Int @@ "a",
       b: Int @@ "b" = 0.@@["b"]
-  ): Int @@ "a" = a
+  ): Int = a
 
   final case class Student(
       studentId: Long @@ "studentId",
@@ -39,11 +63,13 @@ object TaggedTypesModel {
   )
 
   final case class Person(age: Int @@ "age") {
-    def combine(other: Int @@ "other"): Int @@ "age" =
-      (age + other).@@["age"]
+    def combine(other: Int @@ "other"): Int =
+      age + other
   }
 
   val studentId: Long @@ "studentId" = 1L.@@["studentId"]
+  val another: Long @@ "another" = 2L.@@["another"]
+  implicit val offset: Long @@ "offset" = 0L.@@["offset"]
   val course: String @@ "course" = "CS101".@@["course"]
   val xs: Int @@ "xs" = 1.@@["xs"]
   val somebody: Person @@ "somebody" =
@@ -55,4 +81,3 @@ object TaggedTypesModel {
   val plus: Int @@ "plus" = (1 + 2).@@["plus"]
   val plusDot: Int @@ "plusDot" = 1.+(2).@@["plusDot"]
 }
-// scalafix:on Injective

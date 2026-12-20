@@ -92,7 +92,9 @@ lazy val tests = projectMatrix
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
     scalafixOnCompile := true,
-    scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
+    scalafixConfig := Some(
+      (ThisBuild / baseDirectory).value / "tests" / ".scalafix.conf"
+    ),
     scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
     libraryDependencies +=
       ("jejutic" %% "injective-scalafix" % injectiveVersion)
@@ -128,8 +130,15 @@ lazy val tests = projectMatrix
     scalaVersions = Seq(V.scala213),
     axisValues = Seq(TargetAxis(V.scala213)),
     settings = Seq(
-      libraryDependencies +=
-        "pl.iterators" %% "kebs-tagged" % "2.3.0" % Test
+      libraryDependencies ++= Seq(
+        "pl.iterators" %% "kebs-tagged" % "2.3.0" % Test,
+        "org.typelevel" %% "cats-core" % "2.13.0" % Test,
+        "dev.optics" %% "monocle-core" % "3.3.0" % Test
+      ),
+      libraryDependencies += compilerPlugin(
+        ("org.typelevel" % "kind-projector" % "0.13.4")
+          .cross(CrossVersion.full)
+      )
     )
   )
   .jvmPlatform(

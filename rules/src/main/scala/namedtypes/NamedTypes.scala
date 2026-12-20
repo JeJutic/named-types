@@ -178,7 +178,45 @@ final class NamedTypes(config: NamedTypes.Config)
     val slot = entry.parameter.displayName
     isUsableSlot(name = slot) &&
     !config.ignored.argumentNames.contains(slot) &&
-    !argumentName(entry.argument).contains(slot)
+    !argumentName(entry.argument).contains(slot) &&
+    !isMappedArgument(argument = entry.argument, slot = slot)
+  }
+
+  private def isMappedArgument(argument: Term, slot: String): Boolean =
+    config.map match {
+      case MapMode.Deny => false
+      case _ =>
+        argument match {
+          case apply: Term.Apply =>
+            apply.argClause.values match {
+              case List(value) if isAllowedMapCallee(callee = apply.fun) =>
+                argumentName(argument = splitNamedArgument(argument = value)._1)
+                  .contains(slot)
+              case _ => false
+            }
+          case _ => false
+        }
+    }
+
+  private def isAllowedMapCallee(callee: Term): Boolean = {
+    val base = callee match {
+      case Term.ApplyType(inner, _) => inner
+      case other                    => other
+    }
+    config.map match {
+      case MapMode.Deny => false
+      case MapMode.SimpleNameOnly =>
+        base match {
+          case _: Term.Name => !isSymbolicCallee(callee = base)
+          case _            => false
+        }
+      case MapMode.Allow =>
+        base match {
+          case _: Term.Name   => !isSymbolicCallee(callee = base)
+          case _: Term.Select => !isSymbolicCallee(callee = base)
+          case _              => false
+        }
+    }
   }
 
   private def processDefinition(
@@ -370,7 +408,10 @@ final class NamedTypes(config: NamedTypes.Config)
 }
 
 object NamedTypes {
-  final case class Config(ignored: Ignored = Ignored())
+  final case class Config(
+      ignored: Ignored = Ignored(),
+      map: MapMode = MapMode.SimpleNameOnly
+  )
 
   object Config {
     val default: Config = Config()

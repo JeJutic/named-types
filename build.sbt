@@ -8,6 +8,7 @@ lazy val scala3Version = "3.10.0"
 lazy val namedTypesVersion = "0.1.0-SNAPSHOT"
 lazy val fullnameVersion = "0.1.0-SNAPSHOT"
 lazy val injectiveVersion = "0.1.0-SNAPSHOT"
+lazy val enumeratumVersion = "1.9.9"
 
 organization := "jejutic"
 version := namedTypesVersion
@@ -56,6 +57,7 @@ lazy val rules = projectMatrix
     scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
     libraryDependencies ++= Seq(
       "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion,
+      "com.beachape" %% "enumeratum" % enumeratumVersion,
       "jejutic" %% "injective-annotations" % injectiveVersion % Provided
     )
   )

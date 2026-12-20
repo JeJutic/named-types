@@ -8,7 +8,7 @@ import scala.meta._
 final class NamedUnderscore extends SemanticRule("NamedUnderscore") {
 
   override def fix(implicit doc: SemanticDocument): Patch = {
-    val edits = mutable.ListBuffer.empty[Support.Edit]
+    val edits = mutable.ListBuffer.empty[PatchEdits.Edit]
 
     val handler = new PatternHandler {
       override def onVariable(name: Term.Name, field: String): Unit = ()
@@ -19,7 +19,7 @@ final class NamedUnderscore extends SemanticRule("NamedUnderscore") {
       ): Unit = {
         val safeField = field.replace("*/", "* /")
         if (!isDocumented(wildcard, safeField)) {
-          edits += Support.editAt(wildcard, s"/*$safeField*/ ")
+          edits += PatchEdits.editAt(wildcard, s"/*$safeField*/ ")
         }
       }
     }
@@ -29,7 +29,7 @@ final class NamedUnderscore extends SemanticRule("NamedUnderscore") {
       ()
     }
 
-    Support.deduplicate(edits.toList).map(_.patch).asPatch
+    PatchEdits.deduplicate(edits.toList).map(_.patch).asPatch
   }
 
   private def documentedField(

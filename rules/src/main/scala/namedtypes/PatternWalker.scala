@@ -17,7 +17,7 @@ private[namedtypes] object PatternWalker {
   )(handler: PatternHandler)(implicit doc: SemanticDocument): Unit =
     tree match {
       case Term.Match(expression, cases) =>
-        val expected = Support.namedTupleOfTerm(expression)
+        val expected = NamedTupleTypes.namedTupleOfTerm(expression)
         cases.foreach(caseClause =>
           walk(caseClause.pat, None, expected, handler)
         )
@@ -31,25 +31,25 @@ private[namedtypes] object PatternWalker {
         )
 
       case definition: Defn.Val =>
-        val expected = Support.namedTupleOfTerm(definition.rhs)
+        val expected = NamedTupleTypes.namedTupleOfTerm(definition.rhs)
         definition.pats.foreach(pattern =>
           walk(pattern, None, expected, handler)
         )
 
       case definition: Defn.Var =>
-        val expected = Support.namedTupleOfTerm(definition.body)
+        val expected = NamedTupleTypes.namedTupleOfTerm(definition.body)
         definition.pats.foreach(pattern =>
           walk(pattern, None, expected, handler)
         )
 
       case Enumerator.Generator(pattern, rhs) =>
-        walk(pattern, None, Support.namedTupleOfTerm(rhs), handler)
+        walk(pattern, None, NamedTupleTypes.namedTupleOfTerm(rhs), handler)
 
       case Enumerator.CaseGenerator(pattern, rhs) =>
-        walk(pattern, None, Support.namedTupleOfTerm(rhs), handler)
+        walk(pattern, None, NamedTupleTypes.namedTupleOfTerm(rhs), handler)
 
       case Enumerator.Val(pattern, rhs) =>
-        walk(pattern, None, Support.namedTupleOfTerm(rhs), handler)
+        walk(pattern, None, NamedTupleTypes.namedTupleOfTerm(rhs), handler)
 
       case _ => ()
     }
@@ -57,7 +57,7 @@ private[namedtypes] object PatternWalker {
   private def walk(
       pattern: Pat,
       field: Option[String],
-      expected: Option[Support.NamedTupleInfo],
+      expected: Option[NamedTupleTypes.NamedTupleInfo],
       handler: PatternHandler
   )(implicit doc: SemanticDocument): Unit =
     pattern match {
@@ -81,17 +81,17 @@ private[namedtypes] object PatternWalker {
         walk(right, field, expected, handler)
 
       case Pat.Extract(fun, argClause) =>
-        val fields = Support.extractorFields(fun)
+        val fields = ExtractorFields.extractorFields(fun)
         argClause.values.zipWithIndex.foreach {
           case (Pat.Assign(label, inner), _) =>
             val nested = fields
               .flatMap(_.find(_.name == label.value).flatMap(_.tpe))
-              .flatMap(Support.namedTupleInfo)
+              .flatMap(NamedTupleTypes.namedTupleInfo)
             walk(inner, None, nested, handler)
           case (inner, index) =>
             val resolved = fields.flatMap(_.lift(index))
             val nested =
-              resolved.flatMap(_.tpe).flatMap(Support.namedTupleInfo)
+              resolved.flatMap(_.tpe).flatMap(NamedTupleTypes.namedTupleInfo)
             walk(inner, resolved.map(_.name), nested, handler)
         }
 
@@ -99,13 +99,13 @@ private[namedtypes] object PatternWalker {
         elements.zipWithIndex.foreach {
           case (Pat.Assign(label, inner), _) =>
             val nested = expected
-              .flatMap(Support.fieldType(_, label.value))
-              .flatMap(Support.namedTupleInfo)
+              .flatMap(NamedTupleTypes.fieldType(_, label.value))
+              .flatMap(NamedTupleTypes.namedTupleInfo)
             walk(inner, None, nested, handler)
           case (inner, index) =>
             val nested = expected
               .flatMap(_.values.flatMap(_.lift(index)))
-              .flatMap(Support.namedTupleInfo)
+              .flatMap(NamedTupleTypes.namedTupleInfo)
             walk(inner, expected.flatMap(_.labels.lift(index)), nested, handler)
         }
 

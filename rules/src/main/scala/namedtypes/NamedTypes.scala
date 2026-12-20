@@ -5,8 +5,6 @@ import scalafix.v1._
 
 import scala.meta._
 
-import Support._
-
 final class NamedTypes(config: NamedTypes.Config)
     extends SemanticRule("NamedTypes") {
 
@@ -16,7 +14,7 @@ final class NamedTypes(config: NamedTypes.Config)
     config.conf.getOrElse("NamedTypes")(this.config).map(new NamedTypes(_))
 
   override def fix(implicit doc: SemanticDocument): Patch = {
-    val edits: List[Support.Edit] =
+    val edits: List[PatchEdits.Edit] =
       doc.tree.collect {
         case t: Term.Apply if isOutermostApply(t) => processApply(t)
         case t: Term.New                           => processInit(t.init)
@@ -26,12 +24,12 @@ final class NamedTypes(config: NamedTypes.Config)
         case a: Term.Ascribe => processAscription(a)
       }.flatten
 
-    deduplicate(edits).map(_.patch).asPatch
+    PatchEdits.deduplicate(edits).map(_.patch).asPatch
   }
 
   private def processApply(
       apply: Term.Apply
-  )(implicit doc: SemanticDocument): List[Support.Edit] = {
+  )(implicit doc: SemanticDocument): List[PatchEdits.Edit] = {
     val (callee, clauses) = flattenApply(apply)
     val symbol = callee.symbol
     if (isSymbolicCallee(callee) || isIgnoredPackage(symbol)) Nil
@@ -39,7 +37,7 @@ final class NamedTypes(config: NamedTypes.Config)
       symbol.info match {
         case Some(info) if !info.isJava =>
           (for {
-            lists <- parameterLists(info)
+            lists <- SemanticTypes.parameterLists(info)
             effective <-
               effectiveParameterLists(callee, symbol, lists, clauses.size)
           } yield processClauses(clauses, effective)).getOrElse(Nil)
@@ -50,7 +48,7 @@ final class NamedTypes(config: NamedTypes.Config)
 
   private def processInit(
       init: Init
-  )(implicit doc: SemanticDocument): List[Support.Edit] = {
+  )(implicit doc: SemanticDocument): List[PatchEdits.Edit] = {
     val symbol = init.name.symbol
     val infoOpt = symbol.info.orElse(init.symbol.info)
     if (isIgnoredPackage(symbol)) Nil
@@ -58,7 +56,7 @@ final class NamedTypes(config: NamedTypes.Config)
       infoOpt match {
         case Some(info) if !info.isJava =>
           val clauses = init.argClauses.toList
-          parameterLists(info).flatMap { lists =>
+          SemanticTypes.parameterLists(info).flatMap { lists =>
             effectiveParameterLists(init.name, info.symbol, lists, clauses.size)
               .map(effective => processClauses(clauses, effective))
           }.getOrElse(Nil)
@@ -70,7 +68,7 @@ final class NamedTypes(config: NamedTypes.Config)
   private def processClauses(
       clauses: List[Term.ArgClause],
       parameterLists: List[List[SymbolInformation]]
-  )(implicit doc: SemanticDocument): List[Support.Edit] =
+  )(implicit doc: SemanticDocument): List[PatchEdits.Edit] =
     clauses.zip(parameterLists).flatMap { case (clause, params) =>
       processClause(clause, params)
     }
@@ -83,7 +81,7 @@ final class NamedTypes(config: NamedTypes.Config)
   private def processClause(
       clause: Term.ArgClause,
       params: List[SymbolInformation]
-  )(implicit doc: SemanticDocument): List[Support.Edit] = {
+  )(implicit doc: SemanticDocument): List[PatchEdits.Edit] = {
     val args = clause.values
     val repeatedIndex = params.lastIndexWhere(isRepeatedParam)
 
@@ -131,7 +129,7 @@ final class NamedTypes(config: NamedTypes.Config)
             ) Nil
             else
               forced.map { entry =>
-                editAt(
+                PatchEdits.editAt(
                   entry.argument,
                   renderName(entry.parameter.displayName) + " = "
                 )
@@ -139,8 +137,8 @@ final class NamedTypes(config: NamedTypes.Config)
           }
 
         val innerEdits = entries.flatMap { entry =>
-          parameterType(entry.parameter)
-            .flatMap(namedTupleInfo)
+          SemanticTypes.parameterType(entry.parameter)
+            .flatMap(NamedTupleTypes.namedTupleInfo)
             .toList
             .flatMap(info =>
               labelTuple(splitNamedArgument(entry.argument)._1, info)
@@ -169,26 +167,29 @@ final class NamedTypes(config: NamedTypes.Config)
       declaredType: Option[Type],
       patterns: List[Pat],
       rhs: Term
-  )(implicit doc: SemanticDocument): List[Support.Edit] =
+  )(implicit doc: SemanticDocument): List[PatchEdits.Edit] =
     if (patterns.exists(pattern => !pattern.is[Pat.Var])) Nil
     else
       declaredType match {
         case Some(tpe) =>
-          namedTupleFromTypeTree(tpe).toList.flatMap(info => labelTuple(rhs, info))
+          NamedTupleTypes
+            .namedTupleFromTypeTree(tpe)
+            .toList
+            .flatMap(info => labelTuple(rhs, info))
         case None => Nil
       }
 
   private def processAscription(
       ascription: Term.Ascribe
-  )(implicit doc: SemanticDocument): List[Support.Edit] =
-    namedTupleFromTypeTree(ascription.tpe)
+  )(implicit doc: SemanticDocument): List[PatchEdits.Edit] =
+    NamedTupleTypes.namedTupleFromTypeTree(ascription.tpe)
       .toList
       .flatMap(info => labelTuple(ascription.expr, info))
 
   private def labelTuple(
       expression: Term,
-      info: NamedTupleInfo
-  )(implicit doc: SemanticDocument): List[Support.Edit] =
+      info: NamedTupleTypes.NamedTupleInfo
+  )(implicit doc: SemanticDocument): List[PatchEdits.Edit] =
     unwrapTuple(expression) match {
       case Some(tuple) =>
         val elements = tuple.args
@@ -206,14 +207,14 @@ final class NamedTypes(config: NamedTypes.Config)
           val labelEdits =
             if (needsLabel)
               elements.zip(info.labels).map { case (element, label) =>
-                editAt(element, renderName(label) + " = ")
+                PatchEdits.editAt(element, renderName(label) + " = ")
               }
             else Nil
 
           val nestedEdits = info.values match {
             case Some(valueTypes) if valueTypes.size == elements.size =>
               elements.zip(valueTypes).flatMap { case (element, valueType) =>
-                namedTupleInfo(valueType)
+                NamedTupleTypes.namedTupleInfo(valueType)
                   .toList
                   .flatMap(nested => labelTuple(element, nested))
               }
@@ -338,6 +339,16 @@ final class NamedTypes(config: NamedTypes.Config)
     if (separator <= 0) None
     else Some(value.substring(0, separator).replace('/', '.'))
   }
+
+  private def renderName(name: String): String =
+    if (name.matches("[A-Za-z_][A-Za-z0-9_]*")) name
+    else "`" + name + "`"
+
+  private def isUsableSlot(name: String): Boolean =
+    name.nonEmpty &&
+      name != "_" &&
+      !name.contains("$") &&
+      !name.startsWith("<")
 }
 
 object NamedTypes {

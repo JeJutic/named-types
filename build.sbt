@@ -9,6 +9,19 @@ lazy val namedTypesVersion = "0.1.0-SNAPSHOT"
 lazy val fullnameVersion = "0.1.0-SNAPSHOT"
 lazy val injectiveVersion = "0.1.0-SNAPSHOT"
 lazy val enumeratumVersion = "1.9.9"
+lazy val scalatestVersion = "3.2.20"
+lazy val taggedTestDependencies = Seq(
+  "org.scalatest" %% "scalatest" % scalatestVersion,
+  "pl.iterators" %% "kebs-tagged" % "2.3.0",
+  "org.typelevel" %% "cats-core" % "2.13.0",
+  "dev.optics" %% "monocle-core" % "3.3.0"
+)
+lazy val kindProjectorPlugin = compilerPlugin(
+  ("org.typelevel" % "kind-projector" % "0.13.4")
+    .cross(CrossVersion.full)
+)
+lazy val fixtureSupportDirectory =
+  file("support/src/main/scala-2.13").getAbsoluteFile
 
 organization := "jejutic"
 version := namedTypesVersion
@@ -74,7 +87,14 @@ lazy val input = projectMatrix
     Test / scalafix / skip := true
   )
   .defaultAxes(VirtualAxis.jvm)
-  .jvmPlatform(scalaVersions = rulesCrossVersions :+ scala3Version)
+  .jvmPlatform(scalaVersions = Seq(V.scala212, scala3Version))
+  .jvmPlatform(
+    scalaVersions = Seq(V.scala213),
+    settings = Seq(
+      libraryDependencies ++= taggedTestDependencies :+ kindProjectorPlugin,
+      Compile / unmanagedSourceDirectories += fixtureSupportDirectory
+    )
+  )
 
 lazy val output = projectMatrix
   .settings(
@@ -84,7 +104,14 @@ lazy val output = projectMatrix
     Test / scalafix / skip := true
   )
   .defaultAxes(VirtualAxis.jvm)
-  .jvmPlatform(scalaVersions = rulesCrossVersions :+ scala3Version)
+  .jvmPlatform(scalaVersions = Seq(V.scala212, scala3Version))
+  .jvmPlatform(
+    scalaVersions = Seq(V.scala213),
+    settings = Seq(
+      libraryDependencies ++= taggedTestDependencies :+ kindProjectorPlugin,
+      Compile / unmanagedSourceDirectories += fixtureSupportDirectory
+    )
+  )
 
 lazy val tests = projectMatrix
   .settings(
@@ -102,7 +129,8 @@ lazy val tests = projectMatrix
     scalafixTestkitOutputSourceDirectories :=
       TargetAxis.resolve(output, Compile / unmanagedSourceDirectories).value,
     scalafixTestkitInputSourceDirectories :=
-      TargetAxis.resolve(input, Compile / unmanagedSourceDirectories).value,
+      TargetAxis.resolve(input, Compile / unmanagedSourceDirectories).value
+        .filterNot(_ == fixtureSupportDirectory),
     scalafixTestkitInputClasspath := {
       val classpath =
         TargetAxis.resolve(input, Compile / fullClasspath).value
@@ -129,17 +157,7 @@ lazy val tests = projectMatrix
   .jvmPlatform(
     scalaVersions = Seq(V.scala213),
     axisValues = Seq(TargetAxis(V.scala213)),
-    settings = Seq(
-      libraryDependencies ++= Seq(
-        "pl.iterators" %% "kebs-tagged" % "2.3.0" % Test,
-        "org.typelevel" %% "cats-core" % "2.13.0" % Test,
-        "dev.optics" %% "monocle-core" % "3.3.0" % Test
-      ),
-      libraryDependencies += compilerPlugin(
-        ("org.typelevel" % "kind-projector" % "0.13.4")
-          .cross(CrossVersion.full)
-      )
-    )
+    settings = Seq()
   )
   .jvmPlatform(
     scalaVersions = Seq(scala3Version),

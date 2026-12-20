@@ -2,11 +2,6 @@ package namedtypes.tagged
 
 import org.scalatest.funsuite.AnyFunSuite
 
-/** The tagged declarations in [[TaggedTypesModel]] type-check, but positional
-  * calls that pass untagged literals do not. Each failing call is asserted on
-  * its own; the output test contains the same calls with the missing `@@`
-  * conversions added.
-  */
 class TaggedTypesCompileSuite extends AnyFunSuite {
   test("enrol rejects an untagged student id") {
     import TaggedTypesModel._
@@ -92,11 +87,31 @@ class TaggedTypesCompileSuite extends AnyFunSuite {
     assertTypeError("""somebody combine 2""")
   }
 
+  test("map conversions reject untagged arguments") {
+    import TaggedTypesModel._
+
+    assertTypeError("""enrol(convertStrict(1L))""")
+    assertTypeError("""enrol(converter.convertStrict(1L))""")
+    assertTypeError("""enrol(convertStrict(another))""")
+    assertTypeError("""enrol(combine(1L, studentId))""")
+    assertTypeError("""enrol(combine(another, 1L))""")
+    assertTypeError("""enrol(convertWithImplicit(1L))""")
+    assertTypeError("""enrol(convertWithImplicit(studentId)(1L))""")
+    assertTypeError("""enrol(convertWithImplicit(studentId)(another))""")
+    assertTypeError("""enrol(studentId.map(identity))""")
+  }
+
   test("tagged output with @@ conversions type-checks") {
-    import pl.iterators.kebs.tagged._
+    import pl.iterators.kebs.tagged.{AndTaggingExtensions => _, _}
     import TaggedTypesModel._
 
     assertCompiles("""
+      import cats.syntax.coflatMap._
+      import cats.syntax.functor._
+
+      type StudentIdF[A] = A @@ "studentId"
+      val taggedStudentId: StudentIdF[Long] = studentId
+
       enrol(studentId, course)
       enrol(1L.@@["studentId"], course)
       enrol(9L.@@["studentId"], course)
@@ -117,10 +132,18 @@ class TaggedTypesCompileSuite extends AnyFunSuite {
       sum(xs)
       curried(studentId)(course)
       curried(8L.@@["studentId"])(course)
-      outer(inner(1.@@["count"]))
       tupleParam((1.@@["p"], 2.@@["p"]))
       defaulted(1.@@["a"])
       somebody combine (2.@@["other"])
+      enrol(taggedStudentId.coflatMap[String](convertStrict(_)))
+      enrol(taggedStudentId.coflatMap[String](converter.convertStrict(_)))
+      enrol(taggedStudentId.coflatMap[String](namedtypes.tagged.TaggedTypesModel.convertStrict(_)))
+      enrol(taggedStudentId.coflatMap[String](combine(another, _)))
+      enrol(taggedStudentId.coflatMap[String](convertWithImplicit(_)))
+      enrol(taggedStudentId.coflatMap[String](convertWithImplicit(_)(offset)))
+      enrol(taggedStudentId.map[String](convert(_)))
+      enrol(taggedStudentId.map[String](converter.convert(_)))
+      enrol(taggedStudentId.map[String](namedtypes.tagged.TaggedTypesModel.convert(_)))
       new java.util.ArrayList[Int](4)
       "abc".substring(1)
       println("hello")

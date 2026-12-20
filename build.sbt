@@ -8,6 +8,7 @@ lazy val scala3Version = "3.10.0"
 lazy val namedTypesVersion = "0.1.0-SNAPSHOT"
 lazy val fullnameVersion = "0.1.0-SNAPSHOT"
 lazy val injectiveVersion = "0.1.0-SNAPSHOT"
+lazy val enumeratumVersion = "1.9.9"
 
 organization := "jejutic"
 version := namedTypesVersion
@@ -56,6 +57,7 @@ lazy val rules = projectMatrix
     scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
     libraryDependencies ++= Seq(
       "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion,
+      "com.beachape" %% "enumeratum" % enumeratumVersion,
       "jejutic" %% "injective-annotations" % injectiveVersion % Provided
     )
   )
@@ -90,7 +92,9 @@ lazy val tests = projectMatrix
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
     scalafixOnCompile := true,
-    scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
+    scalafixConfig := Some(
+      (ThisBuild / baseDirectory).value / "tests" / ".scalafix.conf"
+    ),
     scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
     libraryDependencies +=
       ("jejutic" %% "injective-scalafix" % injectiveVersion)
@@ -126,8 +130,15 @@ lazy val tests = projectMatrix
     scalaVersions = Seq(V.scala213),
     axisValues = Seq(TargetAxis(V.scala213)),
     settings = Seq(
-      libraryDependencies +=
-        "pl.iterators" %% "kebs-tagged" % "2.3.0" % Test
+      libraryDependencies ++= Seq(
+        "pl.iterators" %% "kebs-tagged" % "2.3.0" % Test,
+        "org.typelevel" %% "cats-core" % "2.13.0" % Test,
+        "dev.optics" %% "monocle-core" % "3.3.0" % Test
+      ),
+      libraryDependencies += compilerPlugin(
+        ("org.typelevel" % "kind-projector" % "0.13.4")
+          .cross(CrossVersion.full)
+      )
     )
   )
   .jvmPlatform(

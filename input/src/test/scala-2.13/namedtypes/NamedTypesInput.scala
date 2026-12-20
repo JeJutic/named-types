@@ -313,6 +313,14 @@ class NamedTypesInput extends AnyFunSuite {
       val taggedStudentId: StudentIdF[Long] = studentId
       enrol(taggedStudentId.map[String](convert(_)))
     }""")
+    assertCompiles("""{
+      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import TaggedTypesModel._
+      import cats.syntax.coflatMap._
+      type StudentIdF[A] = A @@ "studentId"
+      val taggedStudentId: StudentIdF[Long] = studentId
+      enrol(taggedStudentId.coflatMap[String](convertStrict(_)))
+    }""")
   }
 
   test("enrol(converter.convert(studentId))") {

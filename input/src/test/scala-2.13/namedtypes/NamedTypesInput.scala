@@ -4,19 +4,21 @@ NamedTypes.ignored.macroCalls = true
 */
 package namedtypes
 
-import org.scalatest.Assertions._
+import org.scalatest.funsuite.AnyFunSuite
 
-object NamedTypesInput {
+class NamedTypesInput extends AnyFunSuite {
   import NamedTypesModel._
 
-  def main(args: Array[String]): Unit = {
+  test("enrol(studentId, course)") {
     enrol(studentId, course)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       enrol(studentId, course)
     }""")
+  }
 
+  test("enrol(1L, course)") {
     enrol(1L, course)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -28,14 +30,18 @@ object NamedTypesInput {
       import TaggedTypesModel._
       enrol(1L.@@["studentId"], course.@@["course"])
     }""")
+  }
 
+  test("enrol(course = course, studentId = 9L)") {
     enrol(course = course, studentId = 9L)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       enrol(9L.@@["studentId"], course.@@["course"])
     }""")
+  }
 
+  test("enrol(2L, course)") {
     enrol(2L, course)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -47,14 +53,18 @@ object NamedTypesInput {
       import TaggedTypesModel._
       enrol(2L.@@["studentId"], course.@@["course"])
     }""")
+  }
 
+  test("new Student(studentId, course)") {
     new Student(studentId, course)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       new Student(studentId, course)
     }""")
+  }
 
+  test("new Student(3L, course)") {
     new Student(3L, course)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -66,14 +76,18 @@ object NamedTypesInput {
       import TaggedTypesModel._
       new Student(3L.@@["studentId"], course.@@["course"])
     }""")
+  }
 
+  test("Student.apply(studentId, course)") {
     Student.apply(studentId, course)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       Student.apply(studentId, course)
     }""")
+  }
 
+  test("Student.apply(4L, course)") {
     Student.apply(4L, course)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -85,14 +99,18 @@ object NamedTypesInput {
       import TaggedTypesModel._
       Student.apply(4L.@@["studentId"], course.@@["course"])
     }""")
+  }
 
+  test("Student(studentId, course)") {
     Student(studentId, course)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       Student(studentId, course)
     }""")
+  }
 
+  test("Student(5L, course)") {
     Student(5L, course)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -104,7 +122,9 @@ object NamedTypesInput {
       import TaggedTypesModel._
       Student(5L.@@["studentId"], course.@@["course"])
     }""")
+  }
 
+  test("person.copy(6L, \"y\")") {
     person.copy(6L, "y")
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -116,21 +136,27 @@ object NamedTypesInput {
       import TaggedTypesModel._
       person.copy(6L.@@["studentId"], "y".@@["course"])
     }""")
+  }
 
+  test("person.copy(course = \"z\")") {
     person.copy(course = "z")
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       person.copy(person.studentId, "z".@@["course"])
     }""")
+  }
 
+  test("field(somebody.age)") {
     field(somebody.age)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       field(somebody.age)
     }""")
+  }
 
+  test("field(42)") {
     field(42)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -142,56 +168,72 @@ object NamedTypesInput {
       import TaggedTypesModel._
       field(42.@@["age"])
     }""")
+  }
 
+  test("withValue(7)") {
     withValue(7)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       withValue(7)
     }""")
+  }
 
+  test("applyTo(x => x + 1)") {
     applyTo(x => x + 1)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       applyTo(x => x + 1)
     }""")
+  }
 
+  test("applyTo { x => x + 1 }") {
     applyTo { x => x + 1 }
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       applyTo { x => x + 1 }
     }""")
+  }
 
+  test("combine((x: Int) => x + 1, 2)") {
     combine((x: Int) => x + 1, 2)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       combine(((x: Int) => x + 1).@@["f"], 2.@@["n"])
     }""")
+  }
 
+  test("sum(1, 2, 3)") {
     sum(1, 2, 3)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       sum(1, 2, 3)
     }""")
+  }
 
+  test("sum(xs)") {
     sum(xs)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       sum(xs)
     }""")
+  }
 
+  test("curried(studentId)(course)") {
     curried(studentId)(course)
     assertCompiles("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       curried(studentId)(course)
     }""")
+  }
 
+  test("curried(8L)(course)") {
     curried(8L)(course)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -203,7 +245,9 @@ object NamedTypesInput {
       import TaggedTypesModel._
       curried(8L.@@["studentId"])(course)
     }""")
+  }
 
+  test("outer(inner(1))") {
     outer(inner(1))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -215,7 +259,9 @@ object NamedTypesInput {
       import TaggedTypesModel._
       outer(inner(1.@@["count"]).@@["count"])
     }""")
+  }
 
+  test("tupleParam((1, 2))") {
     tupleParam((1, 2))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -227,7 +273,9 @@ object NamedTypesInput {
       import TaggedTypesModel._
       tupleParam((1, 2).@@["p"])
     }""")
+  }
 
+  test("defaulted(1)") {
     defaulted(1)
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -239,14 +287,18 @@ object NamedTypesInput {
       import TaggedTypesModel._
       defaulted(1.@@["a"])
     }""")
+  }
 
+  test("somebody combine 2") {
     somebody combine 2
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
       import TaggedTypesModel._
       somebody combine 2
     }""")
+  }
 
+  test("enrol(convert(studentId))") {
     enrol(convert(studentId))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -261,7 +313,9 @@ object NamedTypesInput {
       val taggedStudentId: StudentIdF[Long] = studentId
       enrol(taggedStudentId.map[String](convert(_)))
     }""")
+  }
 
+  test("enrol(converter.convert(studentId))") {
     enrol(converter.convert(studentId))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -273,7 +327,9 @@ object NamedTypesInput {
       import TaggedTypesModel._
       enrol(converter.convert(studentId).@@["studentId"])
     }""")
+  }
 
+  test("enrol(namedtypes.NamedTypesModel.convert(studentId))") {
     enrol(namedtypes.NamedTypesModel.convert(studentId))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -285,7 +341,9 @@ object NamedTypesInput {
       import TaggedTypesModel._
       enrol(namedtypes.TaggedTypesModel.convert(studentId).@@["studentId"])
     }""")
+  }
 
+  test("enrol(combine(another, studentId))") {
     enrol(combine(another, studentId))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -297,7 +355,9 @@ object NamedTypesInput {
       import TaggedTypesModel._
       enrol(combine(another, studentId).@@["studentId"])
     }""")
+  }
 
+  test("enrol(convertWithImplicit(studentId))") {
     enrol(convertWithImplicit(studentId))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -312,7 +372,9 @@ object NamedTypesInput {
       val taggedStudentId: StudentIdF[Long] = studentId
       enrol(taggedStudentId.coflatMap[String](convertWithImplicit(_)))
     }""")
+  }
 
+  test("enrol(convertWithImplicit(studentId)(offset))") {
     enrol(convertWithImplicit(studentId)(offset))
     assertTypeError("""{
       import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
@@ -324,19 +386,34 @@ object NamedTypesInput {
       import TaggedTypesModel._
       enrol(convertWithImplicit(studentId)(offset).@@["studentId"])
     }""")
+  }
 
+  test("val plus = 1 + 2") {
     val plus = 1 + 2
+  }
 
+  test("val plusDot = 1.+(2)") {
     val plusDot = 1.+(2)
+  }
 
+  test("new java.util.ArrayList[Int](4)") {
     new java.util.ArrayList[Int](4)
+  }
 
+  test("\"abc\".substring(1)") {
     "abc".substring(1)
+  }
 
+  test("val some = Some(1)") {
     val some = Some(1)
+  }
 
+  test("val list = List(1, 2, 3)") {
     val list = List(1, 2, 3)
+  }
 
+  test("println(\"hello\")") {
     println("hello")
   }
+
 }

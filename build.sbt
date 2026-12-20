@@ -82,6 +82,8 @@ lazy val input = projectMatrix
     publish / skip := true,
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
+    Test / semanticdbEnabled := true,
+    Test / semanticdbVersion := scalafixSemanticdb.revision,
     scalafixOnCompile := false,
     Compile / scalafix / skip := true,
     Test / scalafix / skip := true
@@ -128,16 +130,24 @@ lazy val tests = projectMatrix
         .cross(CrossVersion.for3Use2_13),
     scalafixTestkitOutputSourceDirectories :=
       TargetAxis.resolve(output, Compile / unmanagedSourceDirectories).value,
-    scalafixTestkitInputSourceDirectories :=
-      TargetAxis.resolve(input, Compile / unmanagedSourceDirectories).value
-        .filterNot(_ == fixtureSupportDirectory),
+    scalafixTestkitInputSourceDirectories := {
+      val compileDirs =
+        TargetAxis.resolve(input, Compile / unmanagedSourceDirectories).value
+      val testDirs =
+        TargetAxis.resolve(input, Test / unmanagedSourceDirectories).value
+      (compileDirs ++ testDirs).filterNot(_ == fixtureSupportDirectory)
+    },
     scalafixTestkitInputClasspath := {
       val classpath =
-        TargetAxis.resolve(input, Compile / fullClasspath).value
-      val semanticdbRoot =
-        TargetAxis.resolve(input, Compile / semanticdbTargetRoot).value
-      classpath :+ Attributed.blank[HashedVirtualFileRef](
-        fileConverter.value.toVirtualFile(semanticdbRoot.toPath)
+        TargetAxis.resolve(input, Test / fullClasspath).value
+      val semanticdbRoots = Seq(
+        TargetAxis.resolve(input, Compile / semanticdbTargetRoot).value,
+        TargetAxis.resolve(input, Test / semanticdbTargetRoot).value
+      )
+      classpath ++ semanticdbRoots.map(root =>
+        Attributed.blank[HashedVirtualFileRef](
+          fileConverter.value.toVirtualFile(root.toPath)
+        )
       )
     },
     scalafixTestkitInputScalacOptions :=

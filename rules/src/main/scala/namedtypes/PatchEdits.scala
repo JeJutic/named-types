@@ -12,8 +12,10 @@ private[namedtypes] object PatchEdits {
   def editAt(tree: Tree, text: String): Edit =
     Edit(offset = tree.pos.start, patch = Patch.addLeft(tree, text))
 
-  def deduplicate(edits: List[Edit]): List[Edit] = {
+  def deduplicate(edits: List[Edit]): List[Patch] = {
     val seen = mutable.HashSet.empty[Int]
-    edits.filter(edit => seen.add(edit.offset))
+    edits.flatMap { edit =>
+      if (seen.add(edit.offset)) Some(edit.patch) else None
+    }
   }
 }

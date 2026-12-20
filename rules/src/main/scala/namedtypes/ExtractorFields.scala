@@ -15,18 +15,18 @@ private[namedtypes] object ExtractorFields {
       if (!info.isObject && !info.isPackageObject) None
       else
         info.signature match {
-          case signature: ClassSignature =>
-            val candidates = signature.declarations
+          case ClassSignature(/*typeParameters*/ _, /*parents*/ _, /*self*/ _, declarations) =>
+            val candidates = declarations
               .filter(declaration =>
                 declaration.displayName == "apply" && declaration.isMethod
               )
               .flatMap { apply =>
                 apply.signature match {
-                  case method: MethodSignature =>
-                    method.returnType match {
+                  case MethodSignature(/*typeParameters*/ _, parameterLists, returnType) =>
+                    returnType match {
                       case TypeRef(/*prefix*/ _, symbol, /*typeArguments*/ _)
                           if symbol.info.exists(_.isCase) =>
-                        method.parameterLists.headOption.map { parameters =>
+                        parameterLists.headOption.map { parameters =>
                           parameters.map(parameter =>
                             Field(
                               name = parameter.displayName,

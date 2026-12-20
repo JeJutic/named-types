@@ -1,3 +1,4 @@
+// scalafix:off Injective
 package namedtypes.tagged
 
 import pl.iterators.kebs.tagged._
@@ -54,3 +55,4 @@ object TaggedTypesModel {
   val plus: Int @@ "plus" = (1 + 2).@@["plus"]
   val plusDot: Int @@ "plusDot" = 1.+(2).@@["plusDot"]
 }
+// scalafix:on Injective

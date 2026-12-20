@@ -7,6 +7,7 @@ lazy val rulesCrossVersions = Seq(V.scala213, V.scala212)
 lazy val scala3Version = "3.10.0"
 lazy val namedTypesVersion = "0.1.0-SNAPSHOT"
 lazy val fullnameVersion = "0.1.0-SNAPSHOT"
+lazy val injectiveVersion = "0.1.0-SNAPSHOT"
 
 organization := "jejutic"
 version := namedTypesVersion
@@ -19,7 +20,8 @@ def selfScalafixDependencies(scalaVersion: String): Seq[ModuleID] = {
   }
   Seq(
     "jejutic" % s"named-types-scalafix_$rulesBinaryVersion" % namedTypesVersion,
-    "jejutic" % s"fullname-scalafix_$rulesBinaryVersion" % fullnameVersion
+    "jejutic" % s"fullname-scalafix_$rulesBinaryVersion" % fullnameVersion,
+    "jejutic" % s"injective-scalafix_$rulesBinaryVersion" % injectiveVersion
   )
 }
 
@@ -52,8 +54,10 @@ lazy val rules = projectMatrix
     scalafixOnCompile := true,
     scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
     scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
-    libraryDependencies +=
-      "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion
+    libraryDependencies ++= Seq(
+      "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion,
+      "jejutic" %% "injective-annotations" % injectiveVersion % Provided
+    )
   )
   .defaultAxes(VirtualAxis.jvm)
   .jvmPlatform(rulesCrossVersions)
@@ -89,7 +93,7 @@ lazy val tests = projectMatrix
     scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
     scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
     libraryDependencies +=
-      ("jejutic" %% "injective-scalafix" % "0.1.0-SNAPSHOT")
+      ("jejutic" %% "injective-scalafix" % injectiveVersion)
         .cross(CrossVersion.for3Use2_13),
     scalafixTestkitOutputSourceDirectories :=
       TargetAxis.resolve(output, Compile / unmanagedSourceDirectories).value,

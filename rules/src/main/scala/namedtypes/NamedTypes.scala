@@ -26,7 +26,7 @@ final class NamedTypes(config: NamedTypes.Config)
         case a: Term.Ascribe => processAscription(ascription = a)
       }.flatten
 
-    PatchEdits.deduplicate(edits).map(_.patch).asPatch
+    PatchEdits.deduplicate(edits).asPatch
   }
 
   private def processApply(
@@ -126,9 +126,9 @@ final class NamedTypes(config: NamedTypes.Config)
                 entry
             }
             if (
-              forced.exists(entry =>
-                !isUsableSlot(name = entry.parameter.displayName)
-              )
+              forced
+                .map(_.parameter.displayName)
+                .exists(name => !isUsableSlot(name))
             ) Nil
             else
               forced.map { entry =>

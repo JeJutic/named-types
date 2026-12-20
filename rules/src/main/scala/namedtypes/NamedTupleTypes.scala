@@ -52,9 +52,9 @@ private[namedtypes] object NamedTupleTypes {
           case TypeRef(/*prefix*/ _, symbol, Nil) =>
             symbol.info.flatMap { info =>
               info.signature match {
-                case signature: TypeSignature =>
-                  loop(current = signature.lowerBound, depth = depth + 1)
-                    .orElse(loop(current = signature.upperBound, depth = depth + 1))
+                case TypeSignature(/*typeParameters*/ _, lowerBound, upperBound) =>
+                  loop(current = lowerBound, depth = depth + 1)
+                    .orElse(loop(current = upperBound, depth = depth + 1))
                 case _ => None
               }
             }
@@ -79,9 +79,9 @@ private[namedtypes] object NamedTupleTypes {
       case _ =>
         tpe.symbol.info.flatMap { info =>
           info.signature match {
-            case signature: TypeSignature =>
-              namedTupleInfo(tpe = signature.lowerBound)
-                .orElse(namedTupleInfo(tpe = signature.upperBound))
+            case TypeSignature(/*typeParameters*/ _, lowerBound, upperBound) =>
+              namedTupleInfo(tpe = lowerBound)
+                .orElse(namedTupleInfo(tpe = upperBound))
             case _ => None
           }
         }

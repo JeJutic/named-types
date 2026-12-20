@@ -30,7 +30,7 @@ final class NamedPatternMatching(config: NamedPatternMatching.Config)
   override def fix(implicit doc: SemanticDocument): Patch = {
     val diagnostics = mutable.ListBuffer.empty[Diagnostic]
 
-    val handler = new PatternHandler {
+    val handler = new PatternWalker.VariableHandler {
       override def onVariable(
           name: Term.Name,
           field: String
@@ -44,15 +44,10 @@ final class NamedPatternMatching(config: NamedPatternMatching.Config)
             message = NamedPatternMatching.message(config.mode, variable = name.value, field = field)
           )
         }
-
-      override def onWildcard(
-          wildcard: Pat.Wildcard,
-          field: String
-      ): Unit = ()
     }
 
     doc.tree.collect { case tree =>
-      PatternWalker.walkTree(tree)(handler)
+      PatternWalker.walkVariables(tree)(handler)
       ()
     }
 

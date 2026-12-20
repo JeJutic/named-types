@@ -10,9 +10,7 @@ final class NamedUnderscore extends SemanticRule("NamedUnderscore") {
   override def fix(implicit doc: SemanticDocument): Patch = {
     val edits = mutable.ListBuffer.empty[PatchEdits.Edit]
 
-    val handler = new PatternHandler {
-      override def onVariable(name: Term.Name, field: String): Unit = ()
-
+    val handler = new PatternWalker.WildcardHandler {
       override def onWildcard(
           wildcard: Pat.Wildcard,
           field: String
@@ -25,11 +23,11 @@ final class NamedUnderscore extends SemanticRule("NamedUnderscore") {
     }
 
     doc.tree.collect { case tree =>
-      PatternWalker.walkTree(tree)(handler)
+      PatternWalker.walkWildcards(tree)(handler)
       ()
     }
 
-    PatchEdits.deduplicate(edits = edits.toList).map(_.patch).asPatch
+    PatchEdits.deduplicate(edits = edits.toList).asPatch
   }
 
   private def documentedField(

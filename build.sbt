@@ -6,6 +6,7 @@ lazy val V = _root_.scalafix.sbt.BuildInfo
 lazy val rulesCrossVersions = Seq(V.scala213, V.scala212)
 lazy val scala3Version = "3.10.0"
 lazy val injectiveVersion = "0.1.0-SNAPSHOT"
+lazy val fullnameVersion = "0.1.0-SNAPSHOT"
 
 organization := "jejutic"
 version := "0.1.0-SNAPSHOT"
@@ -28,8 +29,14 @@ lazy val root = (project in file("."))
 lazy val rules = projectMatrix
   .settings(
     moduleName := "named-types-scalafix",
-    libraryDependencies +=
-      "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion
+    semanticdbEnabled := true,
+    semanticdbVersion := scalafixSemanticdb.revision,
+    scalafixDependencies +=
+      "jejutic" %% "fullname-scalafix" % fullnameVersion,
+    libraryDependencies ++= Seq(
+      "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion,
+      "jejutic" %% "fullname-annotations" % fullnameVersion
+    )
   )
   .defaultAxes(VirtualAxis.jvm)
   .jvmPlatform(rulesCrossVersions)

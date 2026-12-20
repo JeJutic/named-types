@@ -1,16 +1,19 @@
 package namedtypes
 
+import fullname.FullName
 import metaconfig.Configured
 import scalafix.v1._
 
 import scala.collection.mutable
 import scala.meta._
 
+@FullName
 final case class NamedPatternMatchingConfig(
     mode: String = "prefix",
     ignored: List[String] = List("value")
 )
 
+@FullName
 object NamedPatternMatchingConfig {
   val default: NamedPatternMatchingConfig = NamedPatternMatchingConfig()
 

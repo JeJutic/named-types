@@ -1,5 +1,6 @@
 package namedtypes
 
+import fullname.FullName
 import metaconfig.Configured
 import scalafix.v1._
 
@@ -7,11 +8,13 @@ import scala.meta._
 
 import Support._
 
+@FullName
 final case class NamedTypesConfig(
     ignoredPackages: List[String] = List("scala"),
     ignoredArgumentNames: List[String] = List("value")
 )
 
+@FullName
 object NamedTypesConfig {
   val default: NamedTypesConfig = NamedTypesConfig()
 

@@ -7,12 +7,12 @@ NamedTypes {
 package namedtypes.config
 
 object MapAllowInput {
-  def enrol(studentId: Long): Unit = ()
-  def convert(studentId: Long): Long = studentId
-  def combine(another: Long, studentId: Long): Long = studentId
+  def enrol(studentId: String): Unit = ()
+  def convert(studentId: Long): String = studentId.toString
+  def combine(another: Long, studentId: Long): String = studentId.toString
 
   object converter {
-    def convert(studentId: Long): Long = studentId
+    def convert(studentId: Long): String = studentId.toString
   }
 
   val studentId = 1L

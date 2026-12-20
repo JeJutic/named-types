@@ -1,6 +1,6 @@
 /*
 rule = NamedTypes
-NamedTypes.ignoredArgumentNames = ["count"]
+NamedTypes.ignored.argumentNames = ["count"]
 */
 package namedtypes.config
 

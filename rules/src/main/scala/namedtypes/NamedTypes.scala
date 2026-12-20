@@ -161,7 +161,7 @@ final class NamedTypes(config: NamedTypes.Config)
   private def needsOuterName(entry: ArgumentEntry): Boolean = {
     val slot = entry.parameter.displayName
     isUsableSlot(slot) &&
-    !config.ignoredArgumentNames.contains(slot) &&
+    !config.ignored.argumentNames.contains(slot) &&
     !argumentName(entry.argument).contains(slot)
   }
 
@@ -326,7 +326,7 @@ final class NamedTypes(config: NamedTypes.Config)
 
   private def isIgnoredPackage(symbol: Symbol): Boolean =
     packageOf(symbol).exists { pkg =>
-      config.ignoredPackages.exists { configured =>
+      config.ignored.packages.exists { configured =>
         val prefix = configured.stripSuffix(".")
         prefix.nonEmpty && (pkg == prefix || pkg.startsWith(prefix + "."))
       }
@@ -341,10 +341,7 @@ final class NamedTypes(config: NamedTypes.Config)
 }
 
 object NamedTypes {
-  final case class Config(
-      ignoredPackages: List[String] = List("scala"),
-      ignoredArgumentNames: List[String] = List("value")
-  )
+  final case class Config(ignored: Ignored = Ignored())
 
   object Config {
     val default: Config = Config()
@@ -353,6 +350,21 @@ object NamedTypes {
       metaconfig.generic.deriveSurface[Config]
 
     implicit val decoder: metaconfig.ConfDecoder[Config] =
+      metaconfig.generic.deriveDecoder(default)
+  }
+
+  final case class Ignored(
+      packages: List[String] = List("scala"),
+      argumentNames: List[String] = List("value")
+  )
+
+  object Ignored {
+    val default: Ignored = Ignored()
+
+    implicit val surface: metaconfig.generic.Surface[Ignored] =
+      metaconfig.generic.deriveSurface[Ignored]
+
+    implicit val decoder: metaconfig.ConfDecoder[Ignored] =
       metaconfig.generic.deriveDecoder(default)
   }
 }

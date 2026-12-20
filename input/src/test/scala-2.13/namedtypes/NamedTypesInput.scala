@@ -1,6 +1,7 @@
 /*
 rule = NamedTypes
 NamedTypes.ignored.macroCalls = true
+NamedTypes.map = allow
 */
 package namedtypes
 
@@ -331,9 +332,20 @@ class NamedTypesInput extends AnyFunSuite {
       enrol(converter.convert(studentId))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
       import TaggedTypesModel._
-      enrol(converter.convert(studentId).@@["studentId"])
+      import cats.syntax.functor._
+      type StudentIdF[A] = A @@ "studentId"
+      val taggedStudentId: StudentIdF[Long] = studentId
+      enrol(taggedStudentId.map[String](converter.convert(_)))
+    }""")
+    assertCompiles("""{
+      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import TaggedTypesModel._
+      import cats.syntax.coflatMap._
+      type StudentIdF[A] = A @@ "studentId"
+      val taggedStudentId: StudentIdF[Long] = studentId
+      enrol(taggedStudentId.coflatMap[String](converter.convertStrict(_)))
     }""")
   }
 
@@ -345,9 +357,20 @@ class NamedTypesInput extends AnyFunSuite {
       enrol(namedtypes.TaggedTypesModel.convert(studentId))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
       import TaggedTypesModel._
-      enrol(namedtypes.TaggedTypesModel.convert(studentId).@@["studentId"])
+      import cats.syntax.functor._
+      type StudentIdF[A] = A @@ "studentId"
+      val taggedStudentId: StudentIdF[Long] = studentId
+      enrol(taggedStudentId.map[String](namedtypes.TaggedTypesModel.convert(_)))
+    }""")
+    assertCompiles("""{
+      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import TaggedTypesModel._
+      import cats.syntax.coflatMap._
+      type StudentIdF[A] = A @@ "studentId"
+      val taggedStudentId: StudentIdF[Long] = studentId
+      enrol(taggedStudentId.coflatMap[String](namedtypes.TaggedTypesModel.convertStrict(_)))
     }""")
   }
 

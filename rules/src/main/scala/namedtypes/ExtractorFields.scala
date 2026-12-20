@@ -24,13 +24,13 @@ private[namedtypes] object ExtractorFields {
                 apply.signature match {
                   case method: MethodSignature =>
                     method.returnType match {
-                      case TypeRef(_, target, _)
-                          if target.info.exists(_.isCase) =>
+                      case TypeRef(/*prefix*/ _, symbol, /*typeArguments*/ _)
+                          if symbol.info.exists(_.isCase) =>
                         method.parameterLists.headOption.map { parameters =>
                           parameters.map(parameter =>
                             Field(
-                              parameter.displayName,
-                              SemanticTypes.parameterType(parameter)
+                              name = parameter.displayName,
+                              tpe = SemanticTypes.parameterType(parameter)
                             )
                           )
                         }

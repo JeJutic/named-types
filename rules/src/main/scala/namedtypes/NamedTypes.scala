@@ -11,17 +11,19 @@ final class NamedTypes(config: NamedTypes.Config)
   def this() = this(NamedTypes.Config.default)
 
   override def withConfiguration(config: Configuration): Configured[Rule] =
-    config.conf.getOrElse("NamedTypes")(this.config).map(new NamedTypes(_))
+    config.conf
+      .getOrElse("NamedTypes")(default = this.config)
+      .map(f = config => new NamedTypes(config))
 
   override def fix(implicit doc: SemanticDocument): Patch = {
     val edits: List[PatchEdits.Edit] =
       doc.tree.collect {
-        case t: Term.Apply if isOutermostApply(t) => processApply(t)
+        case t: Term.Apply if isOutermostApply(apply = t) => processApply(apply = t)
         case t: Term.New                           => processInit(t.init)
-        case v: Defn.Val => processDefinition(v.decltpe, v.pats, v.rhs)
-        case v: Defn.Var => processDefinition(v.decltpe, v.pats, v.body)
-        case d: Defn.Def => processDefinition(d.decltpe, Nil, d.body)
-        case a: Term.Ascribe => processAscription(a)
+        case v: Defn.Val => processDefinition(declaredType = v.decltpe, patterns = v.pats, rhs = v.rhs)
+        case v: Defn.Var => processDefinition(declaredType = v.decltpe, patterns = v.pats, rhs = v.body)
+        case d: Defn.Def => processDefinition(declaredType = d.decltpe, patterns = Nil, rhs = d.body)
+        case a: Term.Ascribe => processAscription(ascription = a)
       }.flatten
 
     PatchEdits.deduplicate(edits).map(_.patch).asPatch
@@ -39,8 +41,8 @@ final class NamedTypes(config: NamedTypes.Config)
           (for {
             lists <- SemanticTypes.parameterLists(info)
             effective <-
-              effectiveParameterLists(callee, symbol, lists, clauses.size)
-          } yield processClauses(clauses, effective)).getOrElse(Nil)
+              effectiveParameterLists(callee, method = symbol, lists = lists, clauseCount = clauses.size)
+          } yield processClauses(clauses, parameterLists = effective)).getOrElse(Nil)
         case _ => Nil
       }
     }
@@ -57,8 +59,8 @@ final class NamedTypes(config: NamedTypes.Config)
         case Some(info) if !info.isJava =>
           val clauses = init.argClauses.toList
           SemanticTypes.parameterLists(info).flatMap { lists =>
-            effectiveParameterLists(init.name, info.symbol, lists, clauses.size)
-              .map(effective => processClauses(clauses, effective))
+            effectiveParameterLists(callee = init.name, method = info.symbol, lists = lists, clauseCount = clauses.size)
+              .map(effective => processClauses(clauses, parameterLists = effective))
           }.getOrElse(Nil)
         case _ => Nil
       }
@@ -104,7 +106,7 @@ final class NamedTypes(config: NamedTypes.Config)
           parameter
       }
       val entries = args.zip(mapped).flatMap {
-        case (argument, Some(param)) => Some(ArgumentEntry(argument, param))
+        case (argument, Some(param)) => Some(ArgumentEntry(argument, parameter = param))
         case _                       => None
       }
 
@@ -124,14 +126,14 @@ final class NamedTypes(config: NamedTypes.Config)
             }
             if (
               forced.exists(entry =>
-                !isUsableSlot(entry.parameter.displayName)
+                !isUsableSlot(name = entry.parameter.displayName)
               )
             ) Nil
             else
               forced.map { entry =>
                 PatchEdits.editAt(
-                  entry.argument,
-                  renderName(entry.parameter.displayName) + " = "
+                  tree = entry.argument,
+                  text = renderName(name = entry.parameter.displayName) + " = "
                 )
               }
           }
@@ -141,7 +143,7 @@ final class NamedTypes(config: NamedTypes.Config)
             .flatMap(NamedTupleTypes.namedTupleInfo)
             .toList
             .flatMap(info =>
-              labelTuple(splitNamedArgument(entry.argument)._1, info)
+              labelTuple(expression = splitNamedArgument(entry.argument)._1, info = info)
             )
         }
 
@@ -158,7 +160,7 @@ final class NamedTypes(config: NamedTypes.Config)
 
   private def needsOuterName(entry: ArgumentEntry): Boolean = {
     val slot = entry.parameter.displayName
-    isUsableSlot(slot) &&
+    isUsableSlot(name = slot) &&
     !config.ignored.argumentNames.contains(slot) &&
     !argumentName(entry.argument).contains(slot)
   }
@@ -175,7 +177,7 @@ final class NamedTypes(config: NamedTypes.Config)
           NamedTupleTypes
             .namedTupleFromTypeTree(tpe)
             .toList
-            .flatMap(info => labelTuple(rhs, info))
+            .flatMap(info => labelTuple(expression = rhs, info = info))
         case None => Nil
       }
 
@@ -184,7 +186,7 @@ final class NamedTypes(config: NamedTypes.Config)
   )(implicit doc: SemanticDocument): List[PatchEdits.Edit] =
     NamedTupleTypes.namedTupleFromTypeTree(ascription.tpe)
       .toList
-      .flatMap(info => labelTuple(ascription.expr, info))
+      .flatMap(info => labelTuple(expression = ascription.expr, info = info))
 
   private def labelTuple(
       expression: Term,
@@ -202,21 +204,21 @@ final class NamedTypes(config: NamedTypes.Config)
         else {
           val needsLabel =
             elements.zip(info.labels).exists { case (element, label) =>
-              argumentName(element) != Some(label)
+              argumentName(argument = element) != Some(label)
             }
           val labelEdits =
             if (needsLabel)
               elements.zip(info.labels).map { case (element, label) =>
-                PatchEdits.editAt(element, renderName(label) + " = ")
+                PatchEdits.editAt(tree = element, text = renderName(name = label) + " = ")
               }
             else Nil
 
           val nestedEdits = info.values match {
             case Some(valueTypes) if valueTypes.size == elements.size =>
               elements.zip(valueTypes).flatMap { case (element, valueType) =>
-                NamedTupleTypes.namedTupleInfo(valueType)
+                NamedTupleTypes.namedTupleInfo(tpe = valueType)
                   .toList
-                  .flatMap(nested => labelTuple(element, nested))
+                  .flatMap(nested => labelTuple(expression = element, info = nested))
               }
             case _ => Nil
           }
@@ -262,7 +264,7 @@ final class NamedTypes(config: NamedTypes.Config)
 
   private def isRepeatedParam(parameter: SymbolInformation): Boolean =
     parameter.signature match {
-      case ValueSignature(RepeatedType(_)) => true
+      case ValueSignature(RepeatedType(/*tpe*/ _)) => true
       case _                               => false
     }
 
@@ -275,17 +277,17 @@ final class NamedTypes(config: NamedTypes.Config)
     ): (Term, List[Term.ArgClause]) =
       fun match {
         case inner: Term.Apply =>
-          loop(inner.fun, inner.argClause :: accumulated)
+          loop(inner.fun, accumulated = inner.argClause :: accumulated)
         case typed: Term.ApplyType => loop(typed.fun, accumulated)
         case other                 => (other, accumulated)
       }
 
-    loop(apply.fun, List(apply.argClause))
+    loop(apply.fun, accumulated = List(apply.argClause))
   }
 
   private def isOutermostApply(apply: Term.Apply): Boolean =
     apply.parent match {
-      case Some(_: Term.Apply) => false
+      case Some(/*value*/ _: Term.Apply) => false
       case _                   => true
     }
 
@@ -311,17 +313,17 @@ final class NamedTypes(config: NamedTypes.Config)
       case Term.Name(value)                 => Some(value)
       case Term.Select(_, Term.Name(value)) => Some(value)
       case Term.Assign(Term.Name(value), _) => Some(value)
-      case Term.Ascribe(inner, _)           => argumentName(inner)
-      case Term.Annotate(inner, _)          => argumentName(inner)
+      case Term.Ascribe(inner, _)           => argumentName(argument = inner)
+      case Term.Annotate(inner, _)          => argumentName(argument = inner)
       case _                                => None
     }
 
   private def unwrapTuple(expression: Term): Option[Term.Tuple] =
     expression match {
       case tuple: Term.Tuple             => Some(tuple)
-      case Term.Ascribe(inner, _)        => unwrapTuple(inner)
-      case Term.Annotate(inner, _)       => unwrapTuple(inner)
-      case Term.Block(List(inner: Term)) => unwrapTuple(inner)
+      case Term.Ascribe(inner, _)        => unwrapTuple(expression = inner)
+      case Term.Annotate(inner, _)       => unwrapTuple(expression = inner)
+      case Term.Block(List(inner: Term)) => unwrapTuple(expression = inner)
       case _                             => None
     }
 

@@ -5,9 +5,28 @@ lazy val V = _root_.scalafix.sbt.BuildInfo
 
 lazy val rulesCrossVersions = Seq(V.scala213, V.scala212)
 lazy val scala3Version = "3.10.0"
+lazy val namedTypesVersion = "0.1.0-SNAPSHOT"
+lazy val fullnameVersion = "0.1.0-SNAPSHOT"
 
 organization := "jejutic"
-version := "0.1.0-SNAPSHOT"
+version := namedTypesVersion
+
+def selfScalafixDependencies(scalaVersion: String): Seq[ModuleID] = {
+  val binaryVersion = CrossVersion.binaryScalaVersion(scalaVersion)
+  val rulesBinaryVersion =
+    if (binaryVersion == "2.12" || binaryVersion == "2.13") binaryVersion
+    else "2.13"
+  Seq(
+    "jejutic" % s"named-types-scalafix_$rulesBinaryVersion" % namedTypesVersion,
+    "jejutic" % s"fullname-scalafix_$rulesBinaryVersion" % fullnameVersion
+  )
+}
+
+commands ++= Seq(
+  BootstrapCommand.bootstrap,
+  BootstrapCommand.bootstrapCheck
+)
+
 licenses := List(
   "Apache-2.0" -> uri("https://www.apache.org/licenses/LICENSE-2.0")
 )
@@ -31,8 +50,7 @@ lazy val rules = projectMatrix
     semanticdbVersion := scalafixSemanticdb.revision,
     scalafixOnCompile := true,
     scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
-    scalafixDependencies +=
-      "jejutic" %% "fullname-scalafix" % "0.1.0-SNAPSHOT",
+    scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
     libraryDependencies +=
       "ch.epfl.scala" %% "scalafix-core" % V.scalafixVersion
   )
@@ -43,14 +61,20 @@ lazy val input = projectMatrix
   .settings(
     publish / skip := true,
     semanticdbEnabled := true,
-    semanticdbVersion := scalafixSemanticdb.revision
+    semanticdbVersion := scalafixSemanticdb.revision,
+    scalafixOnCompile := false,
+    Compile / scalafix / skip := true,
+    Test / scalafix / skip := true
   )
   .defaultAxes(VirtualAxis.jvm)
   .jvmPlatform(scalaVersions = rulesCrossVersions :+ scala3Version)
 
 lazy val output = projectMatrix
   .settings(
-    publish / skip := true
+    publish / skip := true,
+    scalafixOnCompile := false,
+    Compile / scalafix / skip := true,
+    Test / scalafix / skip := true
   )
   .defaultAxes(VirtualAxis.jvm)
   .jvmPlatform(scalaVersions = rulesCrossVersions :+ scala3Version)
@@ -58,6 +82,11 @@ lazy val output = projectMatrix
 lazy val tests = projectMatrix
   .settings(
     publish / skip := true,
+    semanticdbEnabled := true,
+    semanticdbVersion := scalafixSemanticdb.revision,
+    scalafixOnCompile := true,
+    scalafixConfig := Some((ThisBuild / baseDirectory).value / ".scalafix.conf"),
+    scalafixDependencies ++= selfScalafixDependencies(scalaVersion.value),
     libraryDependencies +=
       ("jejutic" %% "injective-scalafix" % "0.1.0-SNAPSHOT")
         .cross(CrossVersion.for3Use2_13),

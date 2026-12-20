@@ -53,30 +53,30 @@ private[namedtypes] object SemanticTypes {
       term: Term
   )(implicit doc: SemanticDocument): Option[SemanticType] =
     term match {
-      case Term.Annotate(inner, _)         => typeOfTerm(inner)
-      case Term.Block(List(inner: Term))   => typeOfTerm(inner)
+      case Term.Annotate(inner, _)         => typeOfTerm(term = inner)
+      case Term.Block(List(inner: Term))   => typeOfTerm(term = inner)
       case Term.Tuple(args) =>
         val types = args.map(typeOfTerm)
         if (types.forall(_.isDefined))
           Some(
             TypeRef(
-              NoType,
-              Symbol("scala/Tuple" + args.size + "#"),
-              types.flatten
+              prefix = NoType,
+              symbol = Symbol(sym = "scala/Tuple" + args.size + "#"),
+              typeArguments = types.flatten
             )
           )
         else None
       case applied: Term.Apply =>
-        val callee = stripApply(applied)
+        val callee = stripApply(term = applied)
         callee.symbol.info.flatMap { info =>
           info.signature match {
             case _: MethodSignature => signatureType(info)
             case _ =>
               signatureType(info).flatMap {
-                case TypeRef(_, symbol, arguments)
+                case TypeRef(/*prefix*/ _, symbol, typeArguments)
                     if symbol.value.startsWith("scala/Function") &&
-                      arguments.nonEmpty =>
-                  Some(arguments.last)
+                      typeArguments.nonEmpty =>
+                  Some(typeArguments.last)
                 case _ => None
               }
           }
@@ -84,15 +84,15 @@ private[namedtypes] object SemanticTypes {
       case Term.New(init) =>
         val symbol = init.tpe.symbol
         if (symbol.isNone) None
-        else Some(TypeRef(NoType, symbol, Nil))
+        else Some(TypeRef(prefix = NoType, symbol = symbol, typeArguments = Nil))
       case other =>
         other.symbol.info.flatMap(signatureType)
     }
 
   def stripApply(term: Term): Term =
     term match {
-      case Term.Apply(fun, _)       => stripApply(fun)
-      case Term.ApplyType(fun, _)   => stripApply(fun)
+      case Term.Apply(fun, _)       => stripApply(term = fun)
+      case Term.ApplyType(fun, _)   => stripApply(term = fun)
       case other                    => other
     }
 }

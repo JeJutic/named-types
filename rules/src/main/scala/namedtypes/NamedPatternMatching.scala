@@ -15,17 +15,17 @@ final class NamedPatternMatching(config: NamedPatternMatching.Config)
       configuration: Configuration
   ): Configured[Rule] =
     configuration.conf
-      .getOrElse("NamedPatternMatching")(this.config)
-      .andThen { newConfig =>
+      .getOrElse("NamedPatternMatching")(default = this.config)
+      .andThen(f = { newConfig =>
         val mode = newConfig.mode.toLowerCase
         if (NamedPatternMatching.modes.contains(mode))
-          Configured.ok(new NamedPatternMatching(newConfig.copy(mode = mode)))
+          Configured.ok(e = new NamedPatternMatching(config = newConfig.copy(mode = mode)))
         else
           Configured.error(
-            s"NamedPatternMatching.mode must be one of " +
+            message = s"NamedPatternMatching.mode must be one of " +
               s"${NamedPatternMatching.modes.mkString(", ")}, got '${newConfig.mode}'"
           )
-      }
+      })
 
   override def fix(implicit doc: SemanticDocument): Patch = {
     val diagnostics = mutable.ListBuffer.empty[Diagnostic]
@@ -37,11 +37,11 @@ final class NamedPatternMatching(config: NamedPatternMatching.Config)
       ): Unit =
         if (
           !config.ignored.contains(field) &&
-          !NamedPatternMatching.matches(config.mode, name.value, field)
+          !NamedPatternMatching.matches(config.mode, variable = name.value, field = field)
         ) {
           diagnostics += PatternVariableDiagnostic(
             name,
-            NamedPatternMatching.message(config.mode, name.value, field)
+            message = NamedPatternMatching.message(config.mode, variable = name.value, field = field)
           )
         }
 

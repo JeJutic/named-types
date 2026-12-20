@@ -37,7 +37,7 @@ final class NamedTypes(config: NamedTypes.Config)
     if (isSymbolicCallee(callee) || isIgnoredPackage(symbol)) Nil
     else {
       symbol.info match {
-        case Some(info) if !info.isJava =>
+        case Some(info) if !info.isJava && !info.isMacro =>
           (for {
             lists <- SemanticTypes.parameterLists(info)
             effective <-
@@ -56,7 +56,7 @@ final class NamedTypes(config: NamedTypes.Config)
     if (isIgnoredPackage(symbol)) Nil
     else {
       infoOpt match {
-        case Some(info) if !info.isJava =>
+        case Some(info) if !info.isJava && !info.isMacro =>
           val clauses = init.argClauses.toList
           SemanticTypes.parameterLists(info).flatMap { lists =>
             effectiveParameterLists(callee = init.name, method = info.symbol, lists = lists, clauseCount = clauses.size)
@@ -88,7 +88,7 @@ final class NamedTypes(config: NamedTypes.Config)
     val repeatedIndex = params.lastIndexWhere(isRepeatedParam)
 
     if (repeatedIndex >= 0 || args.size > params.size) Nil
-    else if (isSoleLambdaArgument(args)) Nil
+    else if (isSoleLambdaOrBlockArgument(args)) Nil
     else {
       val namedSlots = args.collect {
         case Term.Assign(Term.Name(name), _) => name
@@ -159,18 +159,18 @@ final class NamedTypes(config: NamedTypes.Config)
       case _                            => false
     }
 
-  private def isSoleLambdaArgument(args: List[Term]): Boolean =
+  private def isSoleLambdaOrBlockArgument(args: List[Term]): Boolean =
     args match {
-      case List(argument) => isLambda(argument)
+      case List(argument) => isLambdaOrBlock(argument)
       case _              => false
     }
 
-  private def isLambda(argument: Term): Boolean =
+  private def isLambdaOrBlock(argument: Term): Boolean =
     argument match {
       case _: Term.Function               => true
-      case Term.Block(List(inner: Term))  => isLambda(argument = inner)
-      case Term.Ascribe(inner, _)         => isLambda(argument = inner)
-      case Term.Annotate(inner, _)        => isLambda(argument = inner)
+      case _: Term.Block                  => true
+      case Term.Ascribe(inner, _)         => isLambdaOrBlock(argument = inner)
+      case Term.Annotate(inner, _)        => isLambdaOrBlock(argument = inner)
       case _                              => false
     }
 

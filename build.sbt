@@ -13,9 +13,10 @@ version := namedTypesVersion
 
 def selfScalafixDependencies(scalaVersion: String): Seq[ModuleID] = {
   val binaryVersion = CrossVersion.binaryScalaVersion(scalaVersion)
-  val rulesBinaryVersion =
-    if (binaryVersion == "2.12" || binaryVersion == "2.13") binaryVersion
-    else "2.13"
+  val rulesBinaryVersion = binaryVersion match {
+    case "2.12" | "2.13" => binaryVersion
+    case _               => "2.13"
+  }
   Seq(
     "jejutic" % s"named-types-scalafix_$rulesBinaryVersion" % namedTypesVersion,
     "jejutic" % s"fullname-scalafix_$rulesBinaryVersion" % fullnameVersion

@@ -1,6 +1,6 @@
 /*
 rule = NamedTypes
-NamedTypes.ignored.macroCalls = true
+NamedTypes.ignored.macroCalls = all
 NamedTypes.map = allow
 */
 package namedtypes

@@ -382,7 +382,7 @@ final class NamedTypes(config: NamedTypes.Config)
     }
 
   private def isIgnoredMacro(info: SymbolInformation): Boolean =
-    config.ignored.macroCalls && info.isMacro
+    config.ignored.macroCalls == MacroCallsMode.All && info.isMacro
 
   private def isIgnoredPackage(symbol: Symbol): Boolean =
     packageOf(symbol).exists { pkg =>
@@ -429,7 +429,7 @@ object NamedTypes {
   final case class Ignored(
       packages: List[String] = List("scala"),
       argumentNames: List[String] = List("value"),
-      macroCalls: Boolean = false
+      macroCalls: MacroCallsMode = MacroCallsMode.None
   )
 
   object Ignored {

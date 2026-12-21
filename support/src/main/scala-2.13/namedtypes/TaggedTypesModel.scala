@@ -1,22 +1,14 @@
 package namedtypes
 
 import cats.{Comonad, Functor}
-import monocle.Iso
-import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+import shapeless.tag
+import shapeless.tag.@@
 
 object TaggedTypesModel {
-  implicit def taggedNestedIso[A, B, C]
-      : Iso[A @@ (B with C), (A @@ B) @@ C] =
-    Iso[A @@ (B with C), (A @@ B) @@ C] { fa =>
-      fa.@@[C]
-    } { nested =>
-      nested.andTaggedWith[B]
-    }
-
   implicit def taggedFunctor[U]: Functor[* @@ U] =
     new Functor[* @@ U] {
       override def map[A, B](fa: A @@ U)(f: A => B): B @@ U =
-        f(fa).@@[U]
+        tag[U](f(fa))
     }
 
   implicit def taggedComonad[U]: Comonad[* @@ U] =
@@ -24,7 +16,7 @@ object TaggedTypesModel {
       override def extract[A](fa: A @@ U): A = fa
 
       override def coflatten[A](fa: A @@ U): (A @@ U) @@ U =
-        taggedNestedIso.get(fa)
+        fa
 
       override def map[A, B](fa: A @@ U)(f: A => B): B @@ U =
         taggedFunctor[U].map[A, B](fa)(f)
@@ -83,12 +75,12 @@ object TaggedTypesModel {
 
   def tupleParam(
       p: (Int, Int) @@ "p",
-      n: Int @@ "n" = 0.@@["n"]
+      n: Int @@ "n" = tag["n"](0)
   ): Int = p._1
 
   def defaulted(
       a: Int @@ "a",
-      b: Int @@ "b" = 0.@@["b"]
+      b: Int @@ "b" = tag["b"](0)
   ): Int = a
 
   def applyTo(f: Int => Int): Int = f(1)
@@ -103,17 +95,17 @@ object TaggedTypesModel {
       age + other
   }
 
-  val studentId: Long @@ "studentId" = 1L.@@["studentId"]
-  val another: Long @@ "another" = 2L.@@["another"]
-  implicit val offset: Long @@ "offset" = 0L.@@["offset"]
-  val course: String @@ "course" = "CS101".@@["course"]
-  val xs: Int @@ "xs" = 1.@@["xs"]
+  val studentId: Long @@ "studentId" = tag["studentId"](1L)
+  val another: Long @@ "another" = tag["another"](2L)
+  implicit val offset: Long @@ "offset" = tag["offset"](0L)
+  val course: String @@ "course" = tag["course"]("CS101")
+  val xs: Int @@ "xs" = tag["xs"](1)
   val somebody: Person @@ "somebody" =
-    Person(30.@@["age"]).@@["somebody"]
+    tag["somebody"](Person(tag["age"](30)))
   val person: Student @@ "person" =
-    Student(1L.@@["studentId"], "x".@@["course"]).@@["person"]
-  val some: Option[Int] @@ "some" = Some(1).@@["some"]
-  val list: List[Int] @@ "list" = List(1, 2, 3).@@["list"]
-  val plus: Int @@ "plus" = (1 + 2).@@["plus"]
-  val plusDot: Int @@ "plusDot" = 1.+(2).@@["plusDot"]
+    tag["person"](Student(tag["studentId"](1L), tag["course"]("x")))
+  val some: Option[Int] @@ "some" = tag["some"](Some(1))
+  val list: List[Int] @@ "list" = tag["list"](List(1, 2, 3))
+  val plus: Int @@ "plus" = tag["plus"](1 + 2)
+  val plusDot: Int @@ "plusDot" = tag["plusDot"](1.+(2))
 }

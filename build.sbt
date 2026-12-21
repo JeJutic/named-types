@@ -12,9 +12,8 @@ lazy val enumeratumVersion = "1.9.9"
 lazy val scalatestVersion = "3.2.20"
 lazy val taggedTestDependencies = Seq(
   "org.scalatest" %% "scalatest" % scalatestVersion,
-  "pl.iterators" %% "kebs-tagged" % "2.3.0",
-  "org.typelevel" %% "cats-core" % "2.13.0",
-  "dev.optics" %% "monocle-core" % "3.3.0"
+  "com.chuusai" %% "shapeless" % "2.3.12",
+  "org.typelevel" %% "cats-core" % "2.13.0"
 )
 lazy val kindProjectorPlugin = compilerPlugin(
   ("org.typelevel" % "kind-projector" % "0.13.4")

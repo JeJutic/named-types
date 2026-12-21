@@ -13,7 +13,7 @@ class NamedTypesInput extends AnyFunSuite {
   test("enrol(studentId, course)") {
     enrol(studentId, course)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(studentId, course)
     }""")
@@ -22,44 +22,44 @@ class NamedTypesInput extends AnyFunSuite {
   test("enrol(1L, course)") {
     enrol(1L, course)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(1L, course)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      enrol(1L.@@["studentId"], course.@@["course"])
+      enrol(tag["studentId"](1L), tag["course"](course))
     }""")
   }
 
   test("enrol(course = course, studentId = 9L)") {
     enrol(course = course, studentId = 9L)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      enrol(9L.@@["studentId"], course.@@["course"])
+      enrol(tag["studentId"](9L), tag["course"](course))
     }""")
   }
 
   test("enrol(2L, course)") {
     enrol(2L, course)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(2L, course)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      enrol(2L.@@["studentId"], course.@@["course"])
+      enrol(tag["studentId"](2L), tag["course"](course))
     }""")
   }
 
   test("new Student(studentId, course)") {
     new Student(studentId, course)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       new Student(studentId, course)
     }""")
@@ -68,21 +68,21 @@ class NamedTypesInput extends AnyFunSuite {
   test("new Student(3L, course)") {
     new Student(3L, course)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       new Student(3L, course)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      new Student(3L.@@["studentId"], course.@@["course"])
+      new Student(tag["studentId"](3L), tag["course"](course))
     }""")
   }
 
   test("Student.apply(studentId, course)") {
     Student.apply(studentId, course)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       Student.apply(studentId, course)
     }""")
@@ -91,21 +91,21 @@ class NamedTypesInput extends AnyFunSuite {
   test("Student.apply(4L, course)") {
     Student.apply(4L, course)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       Student.apply(4L, course)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      Student.apply(4L.@@["studentId"], course.@@["course"])
+      Student.apply(tag["studentId"](4L), tag["course"](course))
     }""")
   }
 
   test("Student(studentId, course)") {
     Student(studentId, course)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       Student(studentId, course)
     }""")
@@ -114,44 +114,44 @@ class NamedTypesInput extends AnyFunSuite {
   test("Student(5L, course)") {
     Student(5L, course)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       Student(5L, course)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      Student(5L.@@["studentId"], course.@@["course"])
+      Student(tag["studentId"](5L), tag["course"](course))
     }""")
   }
 
   test("person.copy(6L, \"y\")") {
     person.copy(6L, "y")
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       person.copy(6L, "y")
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      person.copy(6L.@@["studentId"], "y".@@["course"])
+      person.copy(tag["studentId"](6L), tag["course"]("y"))
     }""")
   }
 
   test("person.copy(course = \"z\")") {
     person.copy(course = "z")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      person.copy(person.studentId, "z".@@["course"])
+      person.copy(person.studentId, tag["course"]("z"))
     }""")
   }
 
   test("field(somebody.age)") {
     field(somebody.age)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       field(somebody.age)
     }""")
@@ -160,21 +160,21 @@ class NamedTypesInput extends AnyFunSuite {
   test("field(42)") {
     field(42)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       field(42)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      field(42.@@["age"])
+      field(tag["age"](42))
     }""")
   }
 
   test("withValue(7)") {
     withValue(7)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       withValue(7)
     }""")
@@ -183,7 +183,7 @@ class NamedTypesInput extends AnyFunSuite {
   test("applyTo(x => x + 1)") {
     applyTo(x => x + 1)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       applyTo(x => x + 1)
     }""")
@@ -192,7 +192,7 @@ class NamedTypesInput extends AnyFunSuite {
   test("applyTo { x => x + 1 }") {
     applyTo { x => x + 1 }
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       applyTo { x => x + 1 }
     }""")
@@ -201,16 +201,16 @@ class NamedTypesInput extends AnyFunSuite {
   test("combine((x: Int) => x + 1, 2)") {
     combine((x: Int) => x + 1, 2)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      combine(((x: Int) => x + 1).@@["f"], 2.@@["n"])
+      combine(tag["f"]((x: Int) => x + 1), tag["n"](2))
     }""")
   }
 
   test("sum(1, 2, 3)") {
     sum(1, 2, 3)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       sum(1, 2, 3)
     }""")
@@ -219,7 +219,7 @@ class NamedTypesInput extends AnyFunSuite {
   test("sum(xs)") {
     sum(xs)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       sum(xs)
     }""")
@@ -228,7 +228,7 @@ class NamedTypesInput extends AnyFunSuite {
   test("curried(studentId)(course)") {
     curried(studentId)(course)
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       curried(studentId)(course)
     }""")
@@ -237,63 +237,63 @@ class NamedTypesInput extends AnyFunSuite {
   test("curried(8L)(course)") {
     curried(8L)(course)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       curried(8L)(course)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      curried(8L.@@["studentId"])(course)
+      curried(tag["studentId"](8L))(course)
     }""")
   }
 
   test("outer(inner(1))") {
     outer(inner(1))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       outer(inner(1))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      outer(inner(1.@@["count"]).@@["count"])
+      outer(tag["count"](inner(tag["count"](1))))
     }""")
   }
 
   test("tupleParam((1, 2))") {
     tupleParam((1, 2))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       tupleParam((1, 2))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      tupleParam((1, 2).@@["p"])
+      tupleParam(tag["p"]((1, 2)))
     }""")
   }
 
   test("defaulted(1)") {
     defaulted(1)
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       defaulted(1)
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      defaulted(1.@@["a"])
+      defaulted(tag["a"](1))
     }""")
   }
 
   test("somebody combine 2") {
     somebody combine 2
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       somebody combine 2
     }""")
@@ -302,12 +302,12 @@ class NamedTypesInput extends AnyFunSuite {
   test("enrol(convert(studentId))") {
     enrol(convert(studentId))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(convert(studentId))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import shapeless.tag.@@
       import TaggedTypesModel._
       import cats.syntax.functor._
       type StudentIdF[A] = A @@ "studentId"
@@ -315,7 +315,7 @@ class NamedTypesInput extends AnyFunSuite {
       enrol(taggedStudentId.map[String](convert(_)))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import shapeless.tag.@@
       import TaggedTypesModel._
       import cats.syntax.coflatMap._
       type StudentIdF[A] = A @@ "studentId"
@@ -327,12 +327,12 @@ class NamedTypesInput extends AnyFunSuite {
   test("enrol(converter.convert(studentId))") {
     enrol(converter.convert(studentId))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(converter.convert(studentId))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import shapeless.tag.@@
       import TaggedTypesModel._
       import cats.syntax.functor._
       type StudentIdF[A] = A @@ "studentId"
@@ -340,7 +340,7 @@ class NamedTypesInput extends AnyFunSuite {
       enrol(taggedStudentId.map[String](converter.convert(_)))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import shapeless.tag.@@
       import TaggedTypesModel._
       import cats.syntax.coflatMap._
       type StudentIdF[A] = A @@ "studentId"
@@ -352,12 +352,12 @@ class NamedTypesInput extends AnyFunSuite {
   test("enrol(namedtypes.NamedTypesModel.convert(studentId))") {
     enrol(namedtypes.NamedTypesModel.convert(studentId))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(namedtypes.TaggedTypesModel.convert(studentId))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import shapeless.tag.@@
       import TaggedTypesModel._
       import cats.syntax.functor._
       type StudentIdF[A] = A @@ "studentId"
@@ -365,7 +365,7 @@ class NamedTypesInput extends AnyFunSuite {
       enrol(taggedStudentId.map[String](namedtypes.TaggedTypesModel.convert(_)))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import shapeless.tag.@@
       import TaggedTypesModel._
       import cats.syntax.coflatMap._
       type StudentIdF[A] = A @@ "studentId"
@@ -377,26 +377,26 @@ class NamedTypesInput extends AnyFunSuite {
   test("enrol(combine(another, studentId))") {
     enrol(combine(another, studentId))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(combine(another, studentId))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      enrol(combine(another, studentId).@@["studentId"])
+      enrol(tag["studentId"](combine(another, studentId)))
     }""")
   }
 
   test("enrol(convertWithImplicit(studentId))") {
     enrol(convertWithImplicit(studentId))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(convertWithImplicit(studentId))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, TaggingExtensions}
+      import shapeless.tag.@@
       import TaggedTypesModel._
       import cats.syntax.coflatMap._
       type StudentIdF[A] = A @@ "studentId"
@@ -408,14 +408,14 @@ class NamedTypesInput extends AnyFunSuite {
   test("enrol(convertWithImplicit(studentId)(offset))") {
     enrol(convertWithImplicit(studentId)(offset))
     assertTypeError("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
       enrol(convertWithImplicit(studentId)(offset))
     }""")
     assertCompiles("""{
-      import pl.iterators.kebs.tagged.{@@, AndTaggingExtensions, TaggingExtensions}
+      import shapeless.tag
       import TaggedTypesModel._
-      enrol(convertWithImplicit(studentId)(offset).@@["studentId"])
+      enrol(tag["studentId"](convertWithImplicit(studentId)(offset)))
     }""")
   }
 

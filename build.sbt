@@ -9,6 +9,18 @@ lazy val namedTypesVersion = "0.1.0-SNAPSHOT"
 lazy val fullnameVersion = "0.1.0-SNAPSHOT"
 lazy val injectiveVersion = "0.1.0-SNAPSHOT"
 lazy val enumeratumVersion = "1.9.9"
+lazy val scalatestVersion = "3.2.20"
+lazy val taggedTestDependencies = Seq(
+  "org.scalatest" %% "scalatest" % scalatestVersion,
+  "com.chuusai" %% "shapeless" % "2.3.12",
+  "org.typelevel" %% "cats-core" % "2.13.0"
+)
+lazy val kindProjectorPlugin = compilerPlugin(
+  ("org.typelevel" % "kind-projector" % "0.13.4")
+    .cross(CrossVersion.full)
+)
+lazy val fixtureSupportDirectory =
+  file("support/src/main/scala-2.13").getAbsoluteFile
 
 organization := "jejutic"
 version := namedTypesVersion
@@ -69,12 +81,21 @@ lazy val input = projectMatrix
     publish / skip := true,
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
+    Test / semanticdbEnabled := true,
+    Test / semanticdbVersion := scalafixSemanticdb.revision,
     scalafixOnCompile := false,
     Compile / scalafix / skip := true,
     Test / scalafix / skip := true
   )
   .defaultAxes(VirtualAxis.jvm)
-  .jvmPlatform(scalaVersions = rulesCrossVersions :+ scala3Version)
+  .jvmPlatform(scalaVersions = Seq(V.scala212, scala3Version))
+  .jvmPlatform(
+    scalaVersions = Seq(V.scala213),
+    settings = Seq(
+      libraryDependencies ++= taggedTestDependencies :+ kindProjectorPlugin,
+      Compile / unmanagedSourceDirectories += fixtureSupportDirectory
+    )
+  )
 
 lazy val output = projectMatrix
   .settings(
@@ -84,7 +105,14 @@ lazy val output = projectMatrix
     Test / scalafix / skip := true
   )
   .defaultAxes(VirtualAxis.jvm)
-  .jvmPlatform(scalaVersions = rulesCrossVersions :+ scala3Version)
+  .jvmPlatform(scalaVersions = Seq(V.scala212, scala3Version))
+  .jvmPlatform(
+    scalaVersions = Seq(V.scala213),
+    settings = Seq(
+      libraryDependencies ++= taggedTestDependencies :+ kindProjectorPlugin,
+      Compile / unmanagedSourceDirectories += fixtureSupportDirectory
+    )
+  )
 
 lazy val tests = projectMatrix
   .settings(
@@ -101,15 +129,24 @@ lazy val tests = projectMatrix
         .cross(CrossVersion.for3Use2_13),
     scalafixTestkitOutputSourceDirectories :=
       TargetAxis.resolve(output, Compile / unmanagedSourceDirectories).value,
-    scalafixTestkitInputSourceDirectories :=
-      TargetAxis.resolve(input, Compile / unmanagedSourceDirectories).value,
+    scalafixTestkitInputSourceDirectories := {
+      val compileDirs =
+        TargetAxis.resolve(input, Compile / unmanagedSourceDirectories).value
+      val testDirs =
+        TargetAxis.resolve(input, Test / unmanagedSourceDirectories).value
+      (compileDirs ++ testDirs).filterNot(_ == fixtureSupportDirectory)
+    },
     scalafixTestkitInputClasspath := {
       val classpath =
-        TargetAxis.resolve(input, Compile / fullClasspath).value
-      val semanticdbRoot =
-        TargetAxis.resolve(input, Compile / semanticdbTargetRoot).value
-      classpath :+ Attributed.blank[HashedVirtualFileRef](
-        fileConverter.value.toVirtualFile(semanticdbRoot.toPath)
+        TargetAxis.resolve(input, Test / fullClasspath).value
+      val semanticdbRoots = Seq(
+        TargetAxis.resolve(input, Compile / semanticdbTargetRoot).value,
+        TargetAxis.resolve(input, Test / semanticdbTargetRoot).value
+      )
+      classpath ++ semanticdbRoots.map(root =>
+        Attributed.blank[HashedVirtualFileRef](
+          fileConverter.value.toVirtualFile(root.toPath)
+        )
       )
     },
     scalafixTestkitInputScalacOptions :=
@@ -129,17 +166,7 @@ lazy val tests = projectMatrix
   .jvmPlatform(
     scalaVersions = Seq(V.scala213),
     axisValues = Seq(TargetAxis(V.scala213)),
-    settings = Seq(
-      libraryDependencies ++= Seq(
-        "pl.iterators" %% "kebs-tagged" % "2.3.0" % Test,
-        "org.typelevel" %% "cats-core" % "2.13.0" % Test,
-        "dev.optics" %% "monocle-core" % "3.3.0" % Test
-      ),
-      libraryDependencies += compilerPlugin(
-        ("org.typelevel" % "kind-projector" % "0.13.4")
-          .cross(CrossVersion.full)
-      )
-    )
+    settings = Seq()
   )
   .jvmPlatform(
     scalaVersions = Seq(scala3Version),

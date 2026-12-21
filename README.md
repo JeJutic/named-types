@@ -55,7 +55,7 @@ for `/*skipped*/ _` fields.
 
 Variable and field names can be represented as tags (`@@ "variableName"`) on types, and a named argument `argument =` would be a tag annotation (`@@ "argument"`).
 Note that you can `map` a tagged type while preserving its tag, and you can do the same with `NamedTypes` when the transformation is single-argument.
-Inspect the correspondence in [TaggedTypesModel](tests/src/test/scala-2.13/namedtypes/tagged/TaggedTypesModel.scala) and [TaggedTypesCompileSuite](tests/src/test/scala-2.13/namedtypes/tagged/TaggedTypesCompileSuite.scala).
+Inspect the correspondence in [tests](output/src/main/scala-2.13/namedtypes/NamedTypesInput.scala).
 
 ## Configuration
 
@@ -69,6 +69,8 @@ NamedTypes {
 
   ignored.packages = ["scala"]
   ignored.argumentNames = ["value"]
+  # all | none
+  ignored.macroCalls = none
 }
 
 NamedPatternMatching {

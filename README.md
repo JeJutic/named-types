@@ -69,7 +69,8 @@ NamedTypes {
 
   ignored.packages = ["scala"]
   ignored.argumentNames = ["value"]
-  ignored.macroCalls = false
+  # all | none
+  ignored.macroCalls = none
 }
 
 NamedPatternMatching {
